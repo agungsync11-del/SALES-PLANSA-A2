@@ -1,0 +1,61 @@
+name: Auto-Sync Google Drive (SA, PV & Manfee)
+
+on:
+  schedule:
+    # Setiap jam pukul 07:00 - 22:00 WIB (00:00 - 15:00 UTC) setiap hari
+    - cron: "0 0-15 * * *"
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: "Catatan sync manual (opsional)"
+        required: false
+        default: "Manual sync dari GitHub Actions"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-drive-bekasi-baru
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout live Pages branch (feat/pv-structure-daily-sync)
+        uses: actions/checkout@v4
+        with:
+          ref: feat/pv-structure-daily-sync
+          fetch-depth: 1
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install SheetJS (xlsx)
+        run: npm install --no-save xlsx@0.18.5
+
+      - name: Sync SA, PV & Management Fee dari Google Drive BEKASI BARU
+        env:
+          DRIVE_FOLDER_ID: "1nE9FB3VIGKuNMwGh5D0QVKHfMbEejxqS"
+          SA_FILE_ID: ${{ vars.SA_FILE_ID }}
+          PV_FILE_ID: ${{ vars.PV_FILE_ID }}
+          MF_FILE_ID: ${{ vars.MF_FILE_ID }}
+          GDRIVE_SERVICE_ACCOUNT_JSON: ${{ secrets.GDRIVE_SERVICE_ACCOUNT_JSON }}
+          GOOGLE_DRIVE_API_KEY: ${{ secrets.GOOGLE_DRIVE_API_KEY }}
+          DRIVE_APPS_SCRIPT_URL: ${{ secrets.DRIVE_APPS_SCRIPT_URL }}
+        run: node scripts/sync-drive.mjs
+
+      - name: Commit & Push updated JSON data to GitHub Pages branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          if git diff --cached --quiet; then
+            echo "Tidak ada perubahan data baru — skip commit."
+            exit 0
+          fi
+          TS=$(TZ="Asia/Jakarta" date "+%Y-%m-%d %H:%M WIB")
+          git commit -m "chore(sync): auto-update SA/PV/MF dari Drive ($TS)"
+          git push origin HEAD:feat/pv-structure-daily-sync
