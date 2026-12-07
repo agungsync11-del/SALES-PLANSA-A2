@@ -18,65 +18,51 @@
       --muted-foreground: #64748b;
       --placeholder: #94a3b8;
       --code-foreground: #334155;
-      --primary: #2563eb;
+      --primary: #dc2626;
       --primary-foreground: #ffffff;
       --secondary: #f1f5f9;
       --secondary-foreground: #0f172a;
-      --accent: #eff6ff;
-      --link: #2563eb;
+      --accent: #fef2f2;
+      --link: #dc2626;
       --success: #16a34a;
       --warning: #d97706;
       --error: #dc2626;
-      --chart-1: #2563eb;
+      --chart-1: #dc2626;
       --chart-2: #0891b2;
       --chart-3: #16a34a;
       --chart-4: #d97706;
-      --chart-5: #dc2626;
-      --chart-6: #4f46e5;
+      --chart-5: #b91c1c;
+      --chart-6: #475569;
     }
     html.dark {
       --background: #0b1120;
       --content: #0f172a;
       --card: #111827;
-      --sidebar: #1e293b;
+      --sidebar: #0f172a;
       --border: #1f2937;
       --card-border: #1f2937;
       --foreground: #f1f5f9;
       --muted-foreground: #94a3b8;
       --placeholder: #64748b;
       --code-foreground: #cbd5e1;
-      --primary: #3b82f6;
+      --primary: #ef4444;
       --primary-foreground: #ffffff;
       --secondary: #1e293b;
       --secondary-foreground: #f1f5f9;
-      --accent: #1e3a5f;
-      --link: #60a5fa;
+      --accent: #3b1219;
+      --link: #f87171;
       --success: #22c55e;
       --warning: #f59e0b;
       --error: #ef4444;
-      --chart-1: #3b82f6;
+      --chart-1: #ef4444;
       --chart-2: #22d3ee;
       --chart-3: #22c55e;
       --chart-4: #f59e0b;
       --chart-5: #f87171;
-      --chart-6: #818cf8;
+      --chart-6: #94a3b8;
     }
     body { font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 14px; }
     * { box-sizing: border-box; }
-    .tab-btn[data-active="true"] {
-      color: var(--primary-foreground);
-      background: var(--primary);
-      border-color: var(--primary);
-    }
-    .tab-btn[data-active="false"] {
-      color: var(--muted-foreground);
-      background: transparent;
-      border-color: var(--border);
-    }
-    .tab-btn[data-active="false"]:hover {
-      color: var(--foreground);
-      background: var(--secondary);
-    }
     .pill-btn[data-active="true"] {
       color: var(--primary-foreground);
       background: var(--primary);
@@ -91,18 +77,30 @@
       color: var(--foreground);
       background: var(--secondary);
     }
-    .mode-btn[data-active="true"] {
+    .side-nav-btn[data-active="true"] {
       color: var(--primary-foreground);
       background: var(--primary);
       box-shadow: 0 1px 2px rgba(15, 23, 42, 0.14);
     }
-    .mode-btn[data-active="false"] {
+    .side-nav-btn[data-active="false"] {
       color: var(--muted-foreground);
       background: transparent;
     }
-    .mode-btn[data-active="false"]:hover {
+    .side-nav-btn[data-active="false"]:hover {
       color: var(--foreground);
-      background: color-mix(in srgb, var(--card) 75%, transparent);
+      background: color-mix(in srgb, var(--foreground) 7%, transparent);
+    }
+    .acc-card[data-open="true"] {
+      border-color: color-mix(in srgb, var(--primary) 70%, var(--border));
+      background: var(--card);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    }
+    .acc-card[data-open="false"] {
+      border-color: var(--border);
+      background: transparent;
+    }
+    .acc-card[data-open="false"]:hover {
+      background: color-mix(in srgb, var(--card) 65%, transparent);
     }
     .tabular-nums { font-variant-numeric: tabular-nums; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -124,110 +122,142 @@
   </style>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
-  <div id="app" class="max-w-7xl mx-auto px-3 sm:px-5 py-4 space-y-4 min-w-0">
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebar-backdrop" class="fixed inset-0 z-40 hidden lg:hidden" style="background: rgba(15, 23, 42, 0.55);"></div>
 
-    <!-- Header -->
-    <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
-      <!-- Top Product Switcher: SA vs PV -->
-      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border)]">
-        <div class="flex flex-wrap items-center gap-2.5">
-          <span class="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Produk:</span>
-          <div id="mode-switcher" class="inline-flex items-center gap-1 p-1 rounded-xl bg-[var(--secondary)] border border-[var(--border)]" role="tablist" aria-label="Pilih Sales Plan SA atau PV">
-            <button id="mode-btn-SA" data-mode="SA" type="button" role="tab" aria-selected="true" class="mode-btn inline-flex items-center gap-2 text-xs sm:text-sm font-semibold px-3.5 py-1.5 rounded-lg transition cursor-pointer" data-active="true">
-              <span id="mode-dot-SA" class="w-2 h-2 rounded-full" style="background: var(--success);"></span>
-              <span>Sales Plan SA</span>
-            </button>
-            <button id="mode-btn-PV" data-mode="PV" type="button" role="tab" aria-selected="false" class="mode-btn inline-flex items-center gap-2 text-xs sm:text-sm font-semibold px-3.5 py-1.5 rounded-lg transition cursor-pointer" data-active="false">
-              <span id="mode-dot-PV" class="w-2 h-2 rounded-full" style="background: var(--chart-2);"></span>
-              <span>Sales Plan PV</span>
-            </button>
+  <div id="app" class="min-h-screen flex min-w-0">
+
+    <!-- Corporate Red-Accent Accordion Sidebar (Option C) -->
+    <aside id="app-sidebar" class="fixed lg:sticky top-0 left-0 z-50 lg:z-20 h-screen w-72 lg:w-64 shrink-0 bg-[var(--sidebar)] border-r border-[var(--border)] flex flex-col justify-between p-4 gap-4 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 overflow-y-auto">
+      <div class="space-y-4">
+        <!-- Corporate Brand Header -->
+        <div class="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border)]">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-9 h-9 rounded-lg shrink-0 flex items-center justify-center font-bold text-xs tracking-wide text-[var(--primary-foreground)] bg-[var(--primary)] shadow-sm">
+              TSEL
+            </div>
+            <div class="min-w-0">
+              <div class="text-sm font-bold tracking-tight leading-tight truncate">Command Center</div>
+              <div id="side-cluster-sub" class="text-xs text-[var(--muted-foreground)] truncate">Cluster Garut &middot; Daily Plan</div>
+            </div>
           </div>
-          <span id="daily-sync-pill" class="hidden sm:inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-lg bg-[var(--secondary)] text-[var(--muted-foreground)] border border-[var(--border)] cursor-pointer" onclick="openDriveModal()" title="Klik untuk atur Auto-Sync Harian Folder BEKASI BARU">
-            <span id="daily-sync-dot" class="w-1.5 h-1.5 rounded-full bg-[var(--warning)]"></span>
-            <span id="daily-sync-text">Auto-Sync Harian: 08:00 WIB</span>
-          </span>
+          <button id="btn-sidebar-close" type="button" class="lg:hidden p-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]" aria-label="Tutup Menu">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
         </div>
-        <div id="mode-file-hint" class="text-xs text-[var(--muted-foreground)] truncate max-w-full">
-          Target Drive: <code class="text-[var(--foreground)]">SALES PLAN SA V2.xlsx</code> &middot; Folder BEKASI BARU
+
+        <!-- Product Accordion Navigation: Sales Plan SA & Sales Plan PV -->
+        <div class="space-y-1.5">
+          <div class="px-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Navigasi Produk</div>
+          <div id="sidebar-accordion" class="space-y-2" role="navigation" aria-label="Navigasi Sales Plan SA dan PV"></div>
         </div>
       </div>
 
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div class="min-w-0">
-          <div class="flex flex-wrap items-center gap-2">
-            <h1 id="hdr-title" class="text-lg sm:text-xl font-semibold tracking-tight text-[var(--foreground)]">
-              Sales Plan SA — Cluster Garut
-            </h1>
-            <span id="hdr-period" class="text-xs px-2 py-0.5 rounded-md border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] font-medium">
-              Des 2026 (MTD Hari 1–3)
+      <!-- Sidebar Footer: Google Drive BEKASI BARU Status -->
+      <div class="pt-3 border-t border-[var(--border)] space-y-2.5">
+        <div class="p-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-1.5 text-xs">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-semibold text-[var(--foreground)]">Google Drive</span>
+            <span id="daily-sync-pill" class="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-md bg-[var(--secondary)] text-[var(--muted-foreground)] cursor-pointer" onclick="openDriveModal()" title="Klik untuk atur Auto-Sync Harian Folder BEKASI BARU">
+              <span id="daily-sync-dot" class="w-1.5 h-1.5 rounded-full bg-[var(--warning)]"></span>
+              <span id="daily-sync-text">Auto-Sync</span>
             </span>
-            <span id="sync-status-badge" class="text-xs px-2 py-0.5 rounded-md badge-info font-medium">
-              Default Data
-            </span>
           </div>
-          <p id="hdr-sub" class="text-xs text-[var(--muted-foreground)] mt-1">
-            Leader: <strong class="text-[var(--foreground)] font-medium">Ahmad Ramdhani</strong> &middot; Plan Distribusi Hari ke-4 &middot; 5 TAP &middot; 22 SF + 9 DS &middot; 1.367 Outlet PJP &middot; 42 Kecamatan
-          </p>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2">
-          <button id="btn-mobile-filters" type="button" class="sm:hidden inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-[var(--foreground)]">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
-            Filter
-          </button>
-          <button id="btn-drive-sync" type="button" class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border border-[var(--primary)] text-[var(--primary)] bg-[var(--background)] hover:bg-[var(--secondary)] transition" title="Sinkronkan file Excel SA / PV terbaru dari folder Google Drive BEKASI BARU">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6"/></svg>
-            <span id="btn-drive-label">Sync Drive</span>
-          </button>
-          <button id="btn-drive-settings" type="button" class="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] transition" title="Pengaturan Auto-Sync Harian Google Drive BEKASI BARU & Upload Excel">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-          </button>
-          <button id="btn-theme-toggle" type="button" class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] transition" title="Ganti Tema Terang / Gelap">
-            <span id="theme-label">Dark Mode</span>
-          </button>
-          <button id="btn-export-csv" type="button" class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg>
-            Export CSV
-          </button>
-          <input id="local-xlsx-input" type="file" accept=".xlsx,.xls" class="hidden" />
+          <div id="mode-file-hint" class="text-[11px] text-[var(--muted-foreground)] truncate">
+            Folder: BEKASI BARU
+          </div>
+          <div class="flex items-center gap-1.5 pt-1">
+            <button id="btn-side-sync" type="button" class="flex-1 text-[11px] font-semibold px-2 py-1.5 rounded-lg border border-[var(--primary)] text-[var(--primary)] hover:bg-[var(--accent)] transition cursor-pointer">
+              Sync Sekarang
+            </button>
+            <button id="btn-side-settings" type="button" class="px-2 py-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--secondary)] text-[11px] font-medium transition cursor-pointer" title="Pengaturan Google Drive &amp; Upload Lokal">
+              Atur
+            </button>
+          </div>
         </div>
       </div>
+    </aside>
 
-      <!-- Filter Strip (collapsible on mobile, 100% mode-aware: Brand for SA, Denom Validity for PV) -->
-      <div id="global-filters" class="hidden sm:flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[var(--border)]">
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="text-xs font-medium text-[var(--muted-foreground)]">TAP:</span>
-          <div id="tap-filter-group" class="flex flex-wrap gap-1.5"></div>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <span id="secondary-filter-label" class="text-xs font-medium text-[var(--muted-foreground)]">Brand:</span>
-          <div id="brand-filter-group" class="flex flex-wrap gap-1.5">
-            <button data-brand="ALL" class="pill-btn text-xs font-medium px-2.5 py-1 rounded-md border transition" data-active="true">SA ALL</button>
-            <button data-brand="SIMP" class="pill-btn text-xs font-medium px-2.5 py-1 rounded-md border transition" data-active="false">SA SIMPATI</button>
-            <button data-brand="BYU" class="pill-btn text-xs font-medium px-2.5 py-1 rounded-md border transition" data-active="false">SA BYU</button>
+    <!-- Right Main Workspace -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <div class="max-w-7xl w-full mx-auto px-3 sm:px-5 lg:px-6 py-4 space-y-4 min-w-0 flex-1">
+
+        <!-- Executive Top Bar + Filter Strip -->
+        <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div class="flex items-start gap-2.5 min-w-0">
+              <button id="btn-sidebar-open" type="button" class="lg:hidden mt-0.5 p-2 rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-[var(--foreground)] shrink-0" aria-label="Buka Menu Navigasi">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+              </button>
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <h1 id="hdr-title" class="text-lg sm:text-xl font-semibold tracking-tight text-[var(--foreground)]">
+                    Sales Plan SA — Cluster Garut
+                  </h1>
+                  <span id="hdr-period" class="text-xs px-2 py-0.5 rounded-md border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] font-medium">
+                    Des 2026 (MTD Hari 1–3)
+                  </span>
+                  <span id="sync-status-badge" class="text-xs px-2 py-0.5 rounded-md badge-info font-medium">
+                    Default Data
+                  </span>
+                </div>
+                <p id="hdr-sub" class="text-xs text-[var(--muted-foreground)] mt-1">
+                  Leader: <strong class="text-[var(--foreground)] font-medium">Ahmad Ramdhani</strong> &middot; Plan Distribusi Hari ke-4 &middot; 5 TAP &middot; 22 SF + 9 DS &middot; 1.367 Outlet PJP &middot; 42 Kecamatan
+                </p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <button id="btn-mobile-filters" type="button" class="sm:hidden inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-[var(--foreground)]">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+                Filter
+              </button>
+              <button id="btn-drive-sync" type="button" class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border border-[var(--primary)] text-[var(--primary)] bg-[var(--background)] hover:bg-[var(--accent)] transition" title="Sinkronkan file Excel SA / PV terbaru dari folder Google Drive BEKASI BARU">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6"/></svg>
+                <span id="btn-drive-label">Sync Drive</span>
+              </button>
+              <button id="btn-drive-settings" type="button" class="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] transition" title="Pengaturan Auto-Sync Harian Google Drive BEKASI BARU &amp; Upload Excel">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              </button>
+              <button id="btn-theme-toggle" type="button" class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] transition" title="Ganti Tema Terang / Gelap">
+                <span id="theme-label">Dark Mode</span>
+              </button>
+              <button id="btn-export-csv" type="button" class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg>
+                Export CSV
+              </button>
+              <input id="local-xlsx-input" type="file" accept=".xlsx,.xls" class="hidden" />
+            </div>
           </div>
-          <div id="denom-filter-group" class="hidden flex-wrap gap-1.5"></div>
-        </div>
+
+          <!-- Filter Strip (collapsible on mobile, 100% mode-aware: Brand for SA, Denom Validity for PV) -->
+          <div id="global-filters" class="hidden sm:flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[var(--border)]">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-medium text-[var(--muted-foreground)]">TAP:</span>
+              <div id="tap-filter-group" class="flex flex-wrap gap-1.5"></div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="secondary-filter-label" class="text-xs font-medium text-[var(--muted-foreground)]">Brand:</span>
+              <div id="brand-filter-group" class="flex flex-wrap gap-1.5">
+                <button data-brand="ALL" class="pill-btn text-xs font-medium px-2.5 py-1 rounded-md border transition" data-active="true">SA ALL</button>
+                <button data-brand="SIMP" class="pill-btn text-xs font-medium px-2.5 py-1 rounded-md border transition" data-active="false">SA SIMPATI</button>
+                <button data-brand="BYU" class="pill-btn text-xs font-medium px-2.5 py-1 rounded-md border transition" data-active="false">SA BYU</button>
+              </div>
+              <div id="denom-filter-group" class="hidden flex-wrap gap-1.5"></div>
+            </div>
+          </div>
+        </header>
+
+        <!-- Main Dynamic Content -->
+        <main id="main-view" class="space-y-4 min-w-0"></main>
+
+        <!-- Footer -->
+        <footer class="text-xs text-[var(--muted-foreground)] flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
+          <span id="footer-source">Sumber data: <code>SALES PLAN SA V2.xlsx</code> &middot; Folder Sync: <a href="https://drive.google.com/drive/u/0/folders/1nE9FB3VIGKuNMwGh5D0QVKHfMbEejxqS" target="_blank" rel="noopener" class="text-[var(--link)] underline">BEKASI BARU (Google Drive)</a></span>
+          <span id="toast-msg" class="text-[var(--success)] font-medium opacity-0 transition-opacity"></span>
+        </footer>
       </div>
-    </header>
-
-    <!-- Navigation Tabs -->
-    <nav class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1" aria-label="Menu Utama">
-      <button id="tab-overview-btn" class="tab-btn whitespace-nowrap text-xs font-medium px-3.5 py-2 rounded-lg border transition" data-tab="overview" data-active="true">1. Ringkasan Eksekutif</button>
-      <button id="tab-sf-btn" class="tab-btn whitespace-nowrap text-xs font-medium px-3.5 py-2 rounded-lg border transition" data-tab="sf" data-active="false">2. Performa SF &amp; DS</button>
-      <button id="tab-stso-btn" class="tab-btn whitespace-nowrap text-xs font-medium px-3.5 py-2 rounded-lg border transition" data-tab="stso" data-active="false">3. Radar ST vs SO (42 Kec)</button>
-      <button id="tab-stock-btn" class="tab-btn whitespace-nowrap text-xs font-medium px-3.5 py-2 rounded-lg border transition" data-tab="stock" data-active="false">4. Kontrol Stok &amp; Mutasi</button>
-      <button id="tab-pjp-btn" class="tab-btn whitespace-nowrap text-xs font-medium px-3.5 py-2 rounded-lg border transition" data-tab="pjp" data-active="false">5. Tracking PJP &amp; Detail Outlet (1.367)</button>
-    </nav>
-
-    <!-- Main Dynamic Content -->
-    <main id="main-view" class="space-y-4 min-w-0"></main>
-
-    <!-- Footer -->
-    <footer class="text-xs text-[var(--muted-foreground)] flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
-      <span id="footer-source">Sumber data: <code>SALES PLAN SA V2.xlsx</code> &middot; Folder Sync: <a href="https://drive.google.com/drive/u/0/folders/1nE9FB3VIGKuNMwGh5D0QVKHfMbEejxqS" target="_blank" rel="noopener" class="text-[var(--link)] underline">BEKASI BARU (Google Drive)</a></span>
-      <span id="toast-msg" class="text-[var(--success)] font-medium opacity-0 transition-opacity"></span>
-    </footer>
+    </div>
   </div>
 
   <!-- SF / Outlet Detail Modal -->
@@ -940,6 +970,91 @@ function snapshotCurrentSaDataset() {
   };
 }
 
+function fmtDayRange(startDay, endDay, monthPrefix = "") {
+  const s = startDay || 1;
+  const e = endDay || s;
+  const pref = monthPrefix ? `${monthPrefix} ` : "";
+  return s === e ? `${pref}Hari ${s}` : `${pref}Hari ${s}–${e}`;
+}
+
+function getSidebarMenus(mode) {
+  const isPV = mode === "PV";
+  if (isPV) {
+    const sfCnt = PV_DATA?.sfList?.length || 0;
+    const kecCnt = PV_DATA?.kecList?.length || 0;
+    const outCnt = PV_DATA?.pjpOutlets?.length || 0;
+    return [
+      { id: "overview", label: "Ringkasan Eksekutif PV", icon: "M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z" },
+      { id: "sf",       label: "Performa SF & Pareto",   icon: "M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm14 14v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75", badge: sfCnt ? `${sfCnt}` : "" },
+      { id: "stso",     label: "Radar ST vs Redeem",     icon: "M12 20V10M18 20V4M6 20v-4", badge: kecCnt ? `${kecCnt}` : "" },
+      { id: "stock",    label: "Kontrol Stok SF & WH",   icon: "M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" },
+      { id: "pjp",      label: "Tracking Outlet P1–P5",  icon: "M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2", badge: outCnt ? fmt(outCnt) : "" }
+    ];
+  }
+  return [
+    { id: "overview", label: "Ringkasan Eksekutif",   icon: "M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z" },
+    { id: "sf",       label: "Performa SF & DS",      icon: "M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm14 14v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" },
+    { id: "stso",     label: "Radar ST vs SO",        icon: "M12 20V10M18 20V4M6 20v-4", badge: KEC_DATA.length ? `${KEC_DATA.length}` : "" },
+    { id: "stock",    label: "Kontrol Stok & Mutasi", icon: "M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" },
+    { id: "pjp",      label: "Tracking PJP & Outlet", icon: "M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2", badge: PJP_OUTLETS.length ? fmt(PJP_OUTLETS.length) : "" }
+  ];
+}
+
+function openMobileSidebar() {
+  const sb = document.getElementById("app-sidebar");
+  const bd = document.getElementById("sidebar-backdrop");
+  if (sb) sb.classList.remove("-translate-x-full");
+  if (bd) bd.classList.remove("hidden");
+}
+
+function closeMobileSidebar() {
+  const sb = document.getElementById("app-sidebar");
+  const bd = document.getElementById("sidebar-backdrop");
+  if (sb) sb.classList.add("-translate-x-full");
+  if (bd) bd.classList.add("hidden");
+}
+
+function renderSidebarNav() {
+  const wrap = document.getElementById("sidebar-accordion");
+  if (!wrap) return;
+  const subLabels = { SA: "Perdana", PV: "Voucher" };
+  wrap.innerHTML = ["SA", "PV"].map(m => {
+    const isOpen = state.mode === m;
+    const ds = DATASETS[m];
+    const hasLive = !!(ds && ds.meta && ds.meta.lastUpdated);
+    const hasCat = !!DRIVE_CATALOG[m];
+    const dotColor = hasLive ? "var(--success)" : (ds || hasCat ? "var(--chart-2)" : "var(--warning)");
+    const menus = isOpen ? getSidebarMenus(m) : [];
+    return `
+      <div class="acc-card rounded-xl border transition overflow-hidden" data-open="${isOpen}">
+        <button type="button" data-acc-mode="${m}" aria-expanded="${isOpen}" class="w-full flex items-center justify-between gap-2 px-3 py-2.5 text-left transition cursor-pointer ${isOpen ? "text-[var(--primary)] font-semibold" : "text-[var(--foreground)] font-medium"}">
+          <span class="flex items-center gap-2 min-w-0">
+            <span class="w-2 h-2 rounded-full shrink-0" style="background:${dotColor};"></span>
+            <span class="text-xs truncate">Sales Plan ${m} <span class="font-normal text-[var(--muted-foreground)]">(${subLabels[m]})</span></span>
+          </span>
+          <span class="text-xs opacity-75 shrink-0">${isOpen ? "▾" : "▸"}</span>
+        </button>
+        ${isOpen ? `
+          <div class="px-2 pb-2 pt-1.5 border-t border-[var(--border)] space-y-0.5">
+            ${menus.map(item => {
+              const active = state.tab === item.id;
+              return `
+                <button type="button" data-side-tab="${item.id}" data-active="${active}" class="side-nav-btn w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs font-medium transition cursor-pointer">
+                  <span class="flex items-center gap-2 min-w-0">
+                    <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${item.icon}"/></svg>
+                    <span class="truncate">${item.label}</span>
+                  </span>
+                  ${item.badge ? `<span class="text-[10px] px-1.5 py-0.5 rounded-md tabular-nums shrink-0 ${active ? "bg-white/20 text-white" : "bg-[var(--secondary)] text-[var(--muted-foreground)]"}">${item.badge}</span>` : ""}
+                </button>
+              `;
+            }).join("")}
+          </div>
+        ` : ""}
+      </div>
+    `;
+  }).join("");
+}
+
 function updateCatalogUI() {
   const ep = getDriveEndpoint();
   const auto = localStorage.getItem("sales_plan_drive_autosync") !== "0";
@@ -952,24 +1067,17 @@ function updateCatalogUI() {
     const syncedToday = lastDate === getTodayStr();
     if (ep && auto) {
       dailyDot.style.background = syncedToday ? "var(--success)" : "var(--primary)";
-      dailyTxt.textContent = syncedToday ? `Sync Harian OK (${dailyTime})` : `Auto-Sync Harian: ${dailyTime} WIB`;
+      dailyTxt.textContent = syncedToday ? `OK ${dailyTime}` : `Auto ${dailyTime}`;
     } else if (ep) {
       dailyDot.style.background = "var(--warning)";
-      dailyTxt.textContent = "Sync Manual (Drive Terhubung)";
+      dailyTxt.textContent = "Manual";
     } else {
       dailyDot.style.background = "var(--warning)";
-      dailyTxt.textContent = `Auto-Sync Harian: ${dailyTime} (Atur Endpoint)`;
+      dailyTxt.textContent = "Belum Set";
     }
   }
 
   ["SA", "PV"].forEach(m => {
-    const dot = document.getElementById("mode-dot-" + m);
-    if (dot) {
-      const ds = DATASETS[m];
-      const hasLive = !!(ds && ds.meta && ds.meta.lastUpdated);
-      const hasCat = !!DRIVE_CATALOG[m];
-      dot.style.background = hasLive ? "var(--success)" : (ds || hasCat ? "var(--chart-2)" : "var(--warning)");
-    }
     const catEl = document.getElementById("drive-cat-" + m.toLowerCase());
     if (catEl) {
       const c = DRIVE_CATALOG[m];
@@ -990,6 +1098,7 @@ function updateCatalogUI() {
       lastEl.textContent = ts ? `Sync terakhir: ${new Date(ts).toLocaleString("id-ID")}` : "Sync terakhir: Belum pernah sync live";
     }
   });
+  renderSidebarNav();
 }
 
 function renderDenomButtons() {
@@ -1005,11 +1114,6 @@ function renderDenomButtons() {
 function updateModeUI() {
   const cfg = MODE_CONFIG[state.mode] || MODE_CONFIG.SA;
   const isPV = state.mode === "PV";
-  document.querySelectorAll("#mode-switcher button[data-mode]").forEach(btn => {
-    const active = btn.dataset.mode === state.mode;
-    btn.dataset.active = active ? "true" : "false";
-    btn.setAttribute("aria-selected", active ? "true" : "false");
-  });
 
   const secLbl = document.getElementById("secondary-filter-label");
   const brandGrp = document.getElementById("brand-filter-group");
@@ -1033,7 +1137,8 @@ function updateModeUI() {
   if (hint) {
     const cat = DRIVE_CATALOG[state.mode];
     const targetName = (cat && cat.fileName) || (DATASETS[state.mode]?.meta?.sourceFile) || cfg.defaultFile;
-    hint.innerHTML = `Target Drive: <code class="text-[var(--foreground)]">${escHtml(targetName)}</code> &middot; Folder BEKASI BARU`;
+    hint.textContent = `File: ${targetName}`;
+    hint.title = `Target Drive: ${targetName} • Folder BEKASI BARU`;
   }
   updateCatalogUI();
 }
@@ -1095,31 +1200,24 @@ function updateHeaderMeta() {
   const isPV = state.mode === "PV";
   const cfg = MODE_CONFIG[state.mode] || MODE_CONFIG.SA;
   const m = isPV ? (PV_DATA?.meta || META) : META;
+  const activeMenu = getSidebarMenus(state.mode).find(x => x.id === state.tab)?.label || (isPV ? "Ringkasan Eksekutif PV" : "Ringkasan Eksekutif");
 
   document.title = `${cfg.title} — ${m.cluster}`;
-  document.getElementById("hdr-title").textContent = `${cfg.title} — ${m.cluster}`;
+  document.getElementById("hdr-title").textContent = `${cfg.title} · ${activeMenu}`;
   document.getElementById("hdr-period").textContent = m.period;
+  const sideSub = document.getElementById("side-cluster-sub");
+  if (sideSub) sideSub.textContent = `${m.cluster} · Daily Plan`;
 
   if (isPV && PV_DATA) {
     const sfCnt = PV_DATA.sfList.filter(r => r.role === "SF").length;
     const parCnt = PV_DATA.sfList.filter(r => r.role === "PARETO").length;
     const tapCnt = Math.max(0, PV_DATA.taps.length - 1);
-    document.getElementById("hdr-sub").innerHTML = `Leader: <strong class="text-[var(--foreground)] font-medium">${escHtml(m.leader)}</strong> &middot; Week <strong class="text-[var(--foreground)] font-medium">${escHtml(m.week || "W1")}</strong> &middot; Stock PJP: ${escHtml(m.pjpStockDay || "SABTU")} &middot; ${tapCnt} TAP &middot; ${sfCnt} SF + ${parCnt} Pareto/Big Deal &middot; ${fmt(PV_DATA.pjpOutlets.length)} Outlet &middot; ${PV_DATA.kecList.length} Kecamatan`;
-    document.getElementById("tab-overview-btn").textContent = "1. Ringkasan Eksekutif PV";
-    document.getElementById("tab-sf-btn").textContent = `2. Performa SF & Pareto (${PV_DATA.sfList.length})`;
-    document.getElementById("tab-stso-btn").textContent = `3. Radar ST vs Redeem (${PV_DATA.kecList.length} Kec)`;
-    document.getElementById("tab-stock-btn").textContent = "4. Kontrol Stok SF, WH & Outlet";
-    document.getElementById("tab-pjp-btn").textContent = `5. Tracking Outlet & Kelas P1–P5 (${fmt(PV_DATA.pjpOutlets.length)})`;
+    document.getElementById("hdr-sub").innerHTML = `${escHtml(m.cluster)} &middot; Leader: <strong class="text-[var(--foreground)] font-medium">${escHtml(m.leader)}</strong> &middot; Week <strong class="text-[var(--foreground)] font-medium">${escHtml(m.week || "W1")}</strong> &middot; Stock PJP: ${escHtml(m.pjpStockDay || "SABTU")} &middot; ${tapCnt} TAP &middot; ${sfCnt} SF + ${parCnt} Pareto/Big Deal &middot; ${fmt(PV_DATA.pjpOutlets.length)} Outlet &middot; ${PV_DATA.kecList.length} Kecamatan`;
   } else {
     const sfCnt = SF_RAW.filter(r => r.role === "SF").length;
     const dsCnt = SF_RAW.filter(r => r.role === "DS").length;
     const tapCnt = Math.max(0, TAPS.length - 1);
-    document.getElementById("hdr-sub").innerHTML = `Leader: <strong class="text-[var(--foreground)] font-medium">${escHtml(m.leader)}</strong> &middot; Plan Distribusi Hari ke-${m.planDist} &middot; ${tapCnt} TAP &middot; ${sfCnt} SF + ${dsCnt} DS &middot; ${fmt(PJP_OUTLETS.length)} Outlet PJP &middot; ${KEC_DATA.length} Kecamatan`;
-    document.getElementById("tab-overview-btn").textContent = "1. Ringkasan Eksekutif";
-    document.getElementById("tab-sf-btn").textContent = "2. Performa SF & DS";
-    document.getElementById("tab-stso-btn").textContent = `3. Radar ST vs SO (${KEC_DATA.length} Kec)`;
-    document.getElementById("tab-stock-btn").textContent = "4. Kontrol Stok & Mutasi";
-    document.getElementById("tab-pjp-btn").textContent = `5. Tracking PJP & Detail Outlet (${fmt(PJP_OUTLETS.length)})`;
+    document.getElementById("hdr-sub").innerHTML = `${escHtml(m.cluster)} &middot; Leader: <strong class="text-[var(--foreground)] font-medium">${escHtml(m.leader)}</strong> &middot; Plan Distribusi Hari ke-${m.planDist} &middot; ${tapCnt} TAP &middot; ${sfCnt} SF + ${dsCnt} DS &middot; ${fmt(PJP_OUTLETS.length)} Outlet PJP &middot; ${KEC_DATA.length} Kecamatan`;
   }
 
   const badge = document.getElementById("sync-status-badge");
@@ -1156,10 +1254,14 @@ async function initChrome() {
 
   for (const m of ["SA", "PV"]) {
     const cached = await loadDatasetFromCache(m);
-    if (cached && cached.dataset && cached.dataset.sfList && cached.dataset.sfList.length) {
+    const validPvCache = m !== "PV" || (cached?.dataset?.kecList && cached.dataset.kecList.length > 0);
+    if (cached && cached.dataset && cached.dataset.sfList && cached.dataset.sfList.length && validPvCache) {
       DATASETS[m] = cached.dataset;
       VERSION_KEYS[m] = cached.versionKey || "";
       if (m === "PV") PV_DATA = cached.dataset;
+    } else if (m === "PV" && cached) {
+      // Force re-sync jika cache PV lama memiliki 0 kecamatan (sebelum dukungan sheet "ST to Reedem")
+      localStorage.removeItem("sales_plan_last_date_PV");
     }
   }
 
@@ -1172,11 +1274,24 @@ async function initChrome() {
   state.mode = initMode;
   applyParsedDataset(DATASETS[initMode], initMode);
 
-  document.getElementById("mode-switcher").addEventListener("click", e => {
-    const btn = e.target.closest("button[data-mode]");
-    if (!btn) return;
-    switchMode(btn.dataset.mode);
+  // Sidebar Accordion Navigation (SA / PV + 5 Menu)
+  document.getElementById("sidebar-accordion").addEventListener("click", e => {
+    const modeBtn = e.target.closest("button[data-acc-mode]");
+    if (modeBtn) {
+      switchMode(modeBtn.dataset.accMode);
+      return;
+    }
+    const tabBtn = e.target.closest("button[data-side-tab]");
+    if (tabBtn) {
+      switchTab(tabBtn.dataset.sideTab);
+      closeMobileSidebar();
+    }
   });
+
+  // Mobile Drawer bindings
+  document.getElementById("btn-sidebar-open").addEventListener("click", openMobileSidebar);
+  document.getElementById("btn-sidebar-close").addEventListener("click", closeMobileSidebar);
+  document.getElementById("sidebar-backdrop").addEventListener("click", closeMobileSidebar);
 
   document.getElementById("tap-filter-group").addEventListener("click", e => {
     const btn = e.target.closest("button[data-tap]");
@@ -1204,10 +1319,6 @@ async function initChrome() {
     render();
   });
 
-  document.querySelectorAll("nav .tab-btn").forEach(btn => {
-    btn.addEventListener("click", () => switchTab(btn.dataset.tab));
-  });
-
   document.getElementById("btn-mobile-filters").addEventListener("click", () => {
     const f = document.getElementById("global-filters");
     f.classList.toggle("hidden");
@@ -1219,12 +1330,21 @@ async function initChrome() {
     if (e.target.id === "sf-modal") closeModal();
   });
 
-  document.getElementById("btn-drive-sync").addEventListener("click", () => {
+  const triggerDriveSync = () => {
     const ep = getDriveEndpoint();
     if (!ep) openDriveModal();
     else syncFromGoogleDrive(false, state.mode);
+  };
+  document.getElementById("btn-drive-sync").addEventListener("click", triggerDriveSync);
+  document.getElementById("btn-side-sync").addEventListener("click", () => {
+    closeMobileSidebar();
+    triggerDriveSync();
   });
   document.getElementById("btn-drive-settings").addEventListener("click", openDriveModal);
+  document.getElementById("btn-side-settings").addEventListener("click", () => {
+    closeMobileSidebar();
+    openDriveModal();
+  });
   document.getElementById("drive-modal-close").addEventListener("click", closeDriveModal);
   document.getElementById("drive-modal").addEventListener("click", e => {
     if (e.target.id === "drive-modal") closeDriveModal();
@@ -1288,7 +1408,7 @@ async function initChrome() {
 
 function switchTab(tab) {
   state.tab = tab;
-  document.querySelectorAll("nav .tab-btn").forEach(b => b.dataset.active = (b.dataset.tab === tab));
+  updateHeaderMeta();
   render();
 }
 
@@ -1442,6 +1562,41 @@ function renderOverview() {
   const mktCekKec = KEC_DATA.filter(k => k.status === "MARKET CEK").length;
 
   return `
+    <!-- Corporate Executive Focus Hero Strip (Option C - SA) -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4" style="border-left: 4px solid var(--primary);">
+      <div class="space-y-1.5 min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-[11px] uppercase tracking-wider font-bold text-[var(--primary)]">Executive Focus &middot; Sales Plan SA (${state.brand})</span>
+          <span class="text-xs px-2 py-0.5 rounded-md bg-[var(--secondary)] text-[var(--muted-foreground)] font-medium">${state.tap === "ALL" ? escHtml(META.cluster) : "TAP " + escHtml(state.tap)}</span>
+        </div>
+        <div class="flex flex-wrap items-baseline gap-2.5">
+          <span class="text-2xl sm:text-3xl font-bold tabular-nums tracking-tight">${fmt(act)}</span>
+          <span class="text-sm text-[var(--muted-foreground)] tabular-nums">/ ${fmt(tgt)} pcs target MTD</span>
+        </div>
+        <div class="w-full max-w-md h-2 rounded-full bg-[var(--secondary)] overflow-hidden">
+          <div class="h-full rounded-full bg-[var(--primary)] transition-all" style="width:${Math.min(100, ach)}%"></div>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-5 pt-2 lg:pt-0 border-t lg:border-t-0 border-[var(--border)] text-xs shrink-0">
+        <div>
+          <div class="text-[var(--muted-foreground)]">Achievement</div>
+          <div class="text-lg font-bold tabular-nums text-[var(--primary)] mt-0.5">${fmtPct(ach)}</div>
+        </div>
+        <div>
+          <div class="text-[var(--muted-foreground)]">Outlet Active</div>
+          <div class="text-lg font-bold tabular-nums mt-0.5">${fmtPct(oaRatio)}</div>
+        </div>
+        <div>
+          <div class="text-[var(--muted-foreground)]">Run-Rate / Hari</div>
+          <div class="text-lg font-bold tabular-nums text-[var(--success)] mt-0.5">${fmt(lastDayQty)}</div>
+        </div>
+        <div>
+          <div class="text-[var(--muted-foreground)]">Butuh / Hari (${META.remainingDays}h)</div>
+          <div class="text-lg font-bold tabular-nums mt-0.5">${fmt(needDaily)}</div>
+        </div>
+      </div>
+    </section>
+
     <!-- Top Priority Operational Alerts -->
     <section class="grid grid-cols-1 sm:grid-cols-3 gap-3">
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 flex items-start justify-between gap-3">
@@ -1883,8 +2038,8 @@ function renderStSo() {
       <line x1="296" y1="16" x2="296" y2="188" stroke="var(--border)" stroke-dasharray="3 3" />
       <text x="54" y="32" fill="var(--warning)" font-size="12" font-weight="600">SO Tinggi / ST Rendah (Supply Gap)</text>
       <text x="538" y="180" text-anchor="end" fill="var(--chart-4)" font-size="12" font-weight="600">ST Tinggi / SO Rendah (Risiko Stuffing)</text>
-      <text x="296" y="210" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">Volume Sell-Through / ST (Des Hari 1–3) &rarr;</text>
-      <text x="16" y="102" text-anchor="middle" fill="var(--muted-foreground)" font-size="12" transform="rotate(-90 16 102)">Sell-Out / SO (Hari 1) &rarr;</text>
+      <text x="296" y="210" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">Volume Sell-Through / ST (${fmtDayRange(META.stStart || META.startDay || 1, META.stEnd || META.endDay || (META.planDist ? META.planDist - 1 : 3), META.monthLabel || "")}) &rarr;</text>
+      <text x="16" y="102" text-anchor="middle" fill="var(--muted-foreground)" font-size="12" transform="rotate(-90 16 102)">Sell-Out / SO (${fmtDayRange(META.soStart || 1, META.soEnd || META.soEndDay || 1, META.monthLabel || "")}) &rarr;</text>
       ${baseKec.map(k => {
         const cx = 58 + (Math.sqrt(k.st) / Math.sqrt(maxSt)) * 474;
         const cy = 178 - (Math.sqrt(k.so) / Math.sqrt(maxSo)) * 150;
@@ -1910,7 +2065,7 @@ function renderStSo() {
     <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
       <div class="lg:col-span-4 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
         <div>
-          <h2 class="text-sm font-semibold">Status Kesehatan 42 Kecamatan</h2>
+          <h2 class="text-sm font-semibold">Status Kesehatan ${baseKec.length} Kecamatan</h2>
           <p class="text-xs text-[var(--muted-foreground)]">Klasifikasi otomatis berdasarkan pertumbuhan ST vs SO</p>
         </div>
         <div class="grid grid-cols-2 gap-2 text-xs">
@@ -2833,9 +2988,14 @@ function renderPvOverview() {
     if (km.stGr < 0) negStKec++;
     if (k.status !== "AMAN") anomKec++;
   });
-  if (redN === 0 && redN1 === 0 && state.tap === "ALL" && dSel === "ALL" && (m.redeemTotalN || m.redeemTotalN1)) {
-    redN = m.redeemTotalN || 0;
-    redN1 = m.redeemTotalN1 || 0;
+  if (redN === 0 && redN1 === 0 && state.tap === "ALL") {
+    if (dSel === "ALL" && (m.redeemTotalN || m.redeemTotalN1)) {
+      redN = m.redeemTotalN || 0;
+      redN1 = m.redeemTotalN1 || 0;
+    } else if (dSel !== "ALL" && Array.isArray(m.redeemPivot)) {
+      const hit = m.redeemPivot.find(p => String(p.val || "").toUpperCase() === dSel);
+      if (hit) { redN = hit.n || 0; redN1 = hit.n1 || 0; }
+    }
   }
   const stGr = stN1 > 0 ? ((stN / stN1 - 1) * 100) : (stN > 0 ? 100 : 0);
   const redDiff = Math.round(redN - redN1);
@@ -3019,6 +3179,41 @@ function renderPvOverview() {
   const denomTotAch = denomTotTgt > 0 ? (denomTotAct / denomTotTgt * 100) : 0;
 
   return `
+    <!-- Corporate Executive Focus Hero Strip (Option C - PV) -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4" style="border-left: 4px solid var(--primary);">
+      <div class="space-y-1.5 min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-[11px] uppercase tracking-wider font-bold text-[var(--primary)]">Executive Focus &middot; Sales Plan PV (${denomLbl})</span>
+          <span class="text-xs px-2 py-0.5 rounded-md bg-[var(--secondary)] text-[var(--muted-foreground)] font-medium">${state.tap === "ALL" ? escHtml(m.cluster) : escHtml(formatTapDisplay(state.tap, "PV"))}</span>
+        </div>
+        <div class="flex flex-wrap items-baseline gap-2.5">
+          <span class="text-2xl sm:text-3xl font-bold tabular-nums tracking-tight">${fmt(act)}</span>
+          <span class="text-sm text-[var(--muted-foreground)] tabular-nums">/ ${fmt(tgt)} pcs target MTD</span>
+        </div>
+        <div class="w-full max-w-md h-2 rounded-full bg-[var(--secondary)] overflow-hidden">
+          <div class="h-full rounded-full bg-[var(--primary)] transition-all" style="width:${Math.min(100, ach)}%"></div>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-5 pt-2 lg:pt-0 border-t lg:border-t-0 border-[var(--border)] text-xs shrink-0">
+        <div>
+          <div class="text-[var(--muted-foreground)]">Achievement</div>
+          <div class="text-lg font-bold tabular-nums text-[var(--primary)] mt-0.5">${fmtPct(ach)}</div>
+        </div>
+        <div>
+          <div class="text-[var(--muted-foreground)]">Outlet Active</div>
+          <div class="text-lg font-bold tabular-nums mt-0.5">${fmtPct(oaRat)}</div>
+        </div>
+        <div>
+          <div class="text-[var(--muted-foreground)]">Redeem (${denomLbl})</div>
+          <div class="text-lg font-bold tabular-nums mt-0.5">${fmt(redN)}</div>
+        </div>
+        <div>
+          <div class="text-[var(--muted-foreground)]">Omset Nota PV</div>
+          <div class="text-lg font-bold tabular-nums mt-0.5">${fmtRp(notaOmset)}</div>
+        </div>
+      </div>
+    </section>
+
     <!-- Top Priority PV Operational Alerts -->
     <section class="grid grid-cols-1 sm:grid-cols-3 gap-3">
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 flex items-start justify-between gap-3">
@@ -3566,11 +3761,12 @@ function renderPvKecamatan() {
     </svg>
   `;
 
+  const sheetLbl = escHtml(m.kecSheetName || "ST to Reedem");
   const pivotHtml = (m.redeemPivot && m.redeemPivot.length) ? `
     <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-2">
       <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
         <div class="font-semibold">Ringkasan Pivot <code>raw reedem</code> (Cluster Garut: ${fmt(m.redeemTotalN)} trx vs N-1 ${fmt(m.redeemTotalN1)} trx)</div>
-        <span class="text-[11px] px-2 py-0.5 rounded ${m.updateRedeemDay > 0 ? "badge-ok" : "badge-warn"}">Sheet KECAMATAN: Update ST = H-${m.updateStDay} &middot; Update Redeem = H-${m.updateRedeemDay}</span>
+        <span class="text-[11px] px-2 py-0.5 rounded ${m.updateRedeemDay > 0 ? "badge-ok" : "badge-warn"}">Sheet ${sheetLbl}: Update ST = H-${m.updateStDay} &middot; Update Redeem = H-${m.updateRedeemDay}</span>
       </div>
       <div class="grid grid-cols-4 sm:grid-cols-8 gap-1.5 text-xs">
         ${m.redeemPivot.map(p => {
@@ -3592,7 +3788,7 @@ function renderPvKecamatan() {
       <div class="lg:col-span-4 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
         <div>
           <h2 class="text-sm font-semibold">Status ${baseKec.length} Kecamatan (${denomLbl})</h2>
-          <p class="text-xs text-[var(--muted-foreground)]">Klasifikasi sheet <code>KECAMATAN</code> berdasarkan GR ST vs GR Redeem</p>
+          <p class="text-xs text-[var(--muted-foreground)]">Klasifikasi sheet <code>${sheetLbl}</code> berdasarkan GR ST vs GR Redeem</p>
         </div>
         <div class="grid grid-cols-2 gap-2 text-xs">
           ${[
@@ -3622,7 +3818,7 @@ function renderPvKecamatan() {
 
     <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-sm font-semibold">Matriks Diagnostik Kecamatan — Sheet <code>KECAMATAN</code> (${filtered.length})</h2>
+        <h2 class="text-sm font-semibold">Matriks Diagnostik Kecamatan — Sheet <code>${sheetLbl}</code> (${filtered.length})</h2>
         <input type="text" placeholder="Cari kecamatan..." value="${escHtml(state.stsoSearch)}" oninput="state.stsoSearch=this.value; render()" class="text-xs px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] w-48 focus:outline-none" />
       </div>
       <div class="overflow-x-auto">
@@ -4450,7 +4646,7 @@ function detectModeFromFileName(name, fallbackMode) {
 
 function detectWorkbookMode(wb, fallbackMode) {
   const names = (wb.SheetNames || []).map(n => n.trim().toUpperCase());
-  if (names.includes("OA PV") || names.includes("TRACKING OUTLET") || names.includes("KECAMATAN") || names.includes("RAW REEDEM")) return "PV";
+  if (names.includes("OA PV") || names.includes("TRACKING OUTLET") || names.includes("KECAMATAN") || names.includes("RAW REEDEM") || names.includes("RAW REDEEM") || names.some(n => n.includes("REEDEM") || n.includes("REDEEM"))) return "PV";
   if (names.includes("OUTLET PERFORMANCE") || names.includes("ST TO SO") || names.includes("TRACKING PJP") || names.includes("PROGRAM SA")) return "SA";
   return fallbackMode || state.mode;
 }
@@ -4977,14 +5173,80 @@ function parsePvWorkbook(wb, sourceInfo) {
     }
   }
 
-  // 5. KECAMATAN (72 cols: ALL DENOM + 7 Validity Denoms)
-  const kecRows = getRowsAny(["KECAMATAN"]);
-  const updRed = Math.round(num(kecRows[0]?.[2]));
-  const updSt = Math.round(num(kecRows[1]?.[2])) || endDay;
-  const leaderName = str(kecRows[4]?.[1]) ? str(kecRows[4][1]).toLowerCase().replace(/\b\w/g, c => c.toUpperCase()) : "Ahmad Ramdhani";
+  // 5. ST to Reedem / KECAMATAN (72 cols: ALL DENOM + 7 Validity Denoms)
+  const kecCandidates = ["ST TO REEDEM", "ST TO REDEEM", "ST VS REEDEM", "ST VS REDEEM", "ST-REEDEM", "ST-REDEEM", "KECAMATAN"];
+  let kecSheetName = sheetNames.find(n => kecCandidates.includes(n.trim().toUpperCase()))
+    || sheetNames.find(n => {
+      const u = n.trim().toUpperCase();
+      return !u.includes("RAW") && (u.includes("REEDEM") || u.includes("REDEEM") || u.includes("KECAMATAN"));
+    })
+    || "ST to Reedem";
+  const kecRows = getRowsAny([kecSheetName, ...kecCandidates]);
+
+  // Auto-detect Update Redeem / Update ST / Leader / Data Start rows (tolerates both KECAMATAN & ST to Reedem header offsets)
+  let updRed = 0, updSt = 0, leaderName = "Ahmad Ramdhani", hdrRowIdx = 2, dataStartIdx = 6;
+  for (let i = 0; i < Math.min(12, kecRows.length); i++) {
+    const r = kecRows[i] || [];
+    const c1 = str(r[1]).toUpperCase();
+    const c2 = str(r[2]).toUpperCase();
+    if (c1.includes("REDEEM") || c1.includes("REEDEM")) {
+      updRed = Math.round(num(r[2])) || Math.round(num(r[3])) || updRed;
+    }
+    if (c1.includes("UPDATE ST") || (c1 === "ST" && num(r[2]) > 0)) {
+      updSt = Math.round(num(r[2])) || updSt;
+    }
+    if (c1 === "END DATE") {
+      const itemHdr = kecRows[Math.max(0, i - 2)] || [];
+      const h2 = str(itemHdr[2]).toUpperCase();
+      const h3 = str(itemHdr[3]).toUpperCase();
+      if (h2.includes("ST")) updSt = Math.round(num(r[2])) || updSt;
+      if (h3.includes("REDEEM") || h3.includes("REEDEM") || h3.includes("SO")) updRed = Math.round(num(r[3])) || updRed;
+    }
+    if ((c1.includes("LEADER") || c1.includes("KECAMATAN")) && c2 === "TAP") {
+      hdrRowIdx = i;
+      dataStartIdx = i + 3;
+    }
+  }
+  if (!updRed) updRed = Math.round(num(kecRows[0]?.[2])) || Math.round(num(kecRows[3]?.[3])) || 0;
+  if (!updSt) updSt = Math.round(num(kecRows[1]?.[2])) || Math.round(num(kecRows[3]?.[2])) || endDay;
+
+  for (let i = Math.max(0, hdrRowIdx); i < Math.min(12, kecRows.length); i++) {
+    const r = kecRows[i] || [];
+    if (str(r[2]).toUpperCase().includes("CLUSTER")) {
+      if (str(r[1])) leaderName = str(r[1]).toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+      dataStartIdx = i + 1;
+      break;
+    }
+  }
+
+  // Detect denom validity column bases dynamically if present on header row, else use standard 72-col layout
+  const KEC_DENOM_BASES = [["1D",17],["2D",25],["3D",33],["5D",41],["7D",49],["14D",57],["28D",65]];
+  const hdrRow = kecRows[hdrRowIdx] || [];
+  const subHdrRow = kecRows[hdrRowIdx + 1] || [];
+  let cStN1 = 8, cStN = 9, cRedN1 = 11, cRedN = 12, cRatio = 14, cStatus = 15;
+  for (let c = 6; c < Math.min(20, hdrRow.length); c++) {
+    const h = str(hdrRow[c]).toUpperCase();
+    if (h.includes("ST ALL") || h === "ST") { cStN1 = c; cStN = c + 1; }
+    if (h.includes("REDEEM ALL") || h.includes("REEDEM ALL") || h === "REDEEM" || h === "REEDEM") {
+      cRedN1 = c; cRedN = c + 1;
+    }
+    if (h.includes("RECOMEND") || h.includes("RECOMMEND") || h.includes("STATUS")) {
+      cStatus = c; cRatio = c - 1;
+    }
+  }
+  KEC_DENOM_BASES.forEach(pair => {
+    const dk = pair[0];
+    for (let c = 16; c < hdrRow.length; c++) {
+      const h = str(hdrRow[c]).toUpperCase();
+      if (h === dk || h.includes(` ${dk}`) || h.endsWith(dk)) {
+        const subC = str(subHdrRow[c]).toUpperCase();
+        if (subC === "N-1" || subC === "ST N-1" || !subC) { pair[1] = c; break; }
+      }
+    }
+  });
+
   const kecList = [];
   let block = [];
-  const KEC_DENOM_BASES = [["1D",17],["2D",25],["3D",33],["5D",41],["7D",49],["14D",57],["28D",65]];
   const flushBlock = () => {
     if (!block.length) return;
     if (block.length > 1) {
@@ -4995,18 +5257,22 @@ function parsePvWorkbook(wb, sourceInfo) {
     kecList.push(...block);
     block = [];
   };
-  for (let i = 6; i < kecRows.length; i++) {
+  for (let i = dataStartIdx; i < kecRows.length; i++) {
     const r = kecRows[i];
-    const nm = str(r[1]), tp = normalizeTap(r[2]);
-    if (!nm || !tp) { flushBlock(); continue; }
+    if (!r) { flushBlock(); continue; }
+    const nm = str(r[1]), rawTap = str(r[2]).toUpperCase(), tp = normalizeTap(r[2]);
+    if (!nm || !tp || rawTap === "TAP" || rawTap.includes("CLUSTER") || nm.toUpperCase().startsWith("LEADER") || nm.toUpperCase().startsWith("TOTAL") || nm.toUpperCase() === "KECAMATAN") {
+      flushBlock();
+      continue;
+    }
     const dMap = {};
     KEC_DENOM_BASES.forEach(([dk, base]) => {
       dMap[dk] = [Math.round(num(r[base])), Math.round(num(r[base+1])), Math.round(num(r[base+3])), Math.round(num(r[base+4]))];
     });
     block.push({
       kec: nm, tap: tp, pjp: Math.round(num(r[3])), oaN1: Math.round(num(r[4])), oa: Math.round(num(r[5])),
-      stN1: Math.round(num(r[8])), st: Math.round(num(r[9])), redN1: Math.round(num(r[11])), red: Math.round(num(r[12])),
-      ratio: +num(r[14]).toFixed(2), status: str(r[15]) || "AMAN", d: dMap
+      stN1: Math.round(num(r[cStN1])), st: Math.round(num(r[cStN])), redN1: Math.round(num(r[cRedN1])), red: Math.round(num(r[cRedN])),
+      ratio: +num(r[cRatio]).toFixed(2), status: str(r[cStatus]) || "AMAN", d: dMap
     });
   }
   flushBlock();
@@ -5112,6 +5378,7 @@ function parsePvWorkbook(wb, sourceInfo) {
       startDay, endDay, week: weekLbl,
       planDist: endDay + 1,
       pjpStockDay,
+      kecSheetName,
       updateStDay: updSt,
       updateRedeemDay: updRed,
       sourceFile: sourceInfo.fileName,
@@ -5247,7 +5514,10 @@ function parseSaWorkbook(wb, sourceInfo) {
   }
 
   const stSheet = getRowsAny(["ST TO SO", "ST VS SO", "ST-SO"]);
-  const soEndDaySheet = Math.round(num(stSheet[3]?.[3])) || 1;
+  const stStart = Math.round(num(stSheet[2]?.[2])) || startDay;
+  const stEnd = Math.round(num(stSheet[3]?.[2])) || endDay;
+  const soStart = Math.round(num(stSheet[2]?.[3])) || 1;
+  const soEndDaySheet = Math.round(num(stSheet[3]?.[3])) || soStart;
   const leaderName = str(stSheet[6]?.[1]) || "-";
   if (str(stSheet[6]?.[2])) clusterName = str(stSheet[6]?.[2]);
   const kecList = [];
@@ -5432,6 +5702,10 @@ function parseSaWorkbook(wb, sourceInfo) {
   const sumSfAct = sfList.reduce((a,r) => a + r.actAll, 0);
   const sumSfTgt = sfList.reduce((a,r) => a + r.tgtAll, 0);
   const sumSfH1  = sfList.reduce((a,r) => a + r.h1All, 0);
+  const soMonthMatch = String(soSummary?.maxDateStr || "").match(/\b(Jan|Feb|Mar|Apr|Mei|Jun|Jul|Agu|Sep|Okt|Nov|Des)\b/i);
+  const monthLabel = soMonthMatch ? soMonthMatch[1] : "";
+  const effEndDay = endDay || (dailyList.length ? dailyList[dailyList.length - 1].day : 1);
+  const effSoEnd = soSummary?.maxDay || soEndDaySheet;
 
   return {
     mode: "SA",
@@ -5439,15 +5713,22 @@ function parseSaWorkbook(wb, sourceInfo) {
       mode: "SA",
       cluster: clusterName,
       leader: leaderName,
-      period: `MTD Hari ${startDay}–${endDay}`,
+      period: monthLabel ? `${monthLabel} (MTD ${fmtDayRange(startDay, effEndDay)})` : `MTD ${fmtDayRange(startDay, effEndDay)}`,
+      monthLabel,
+      startDay,
+      endDay: effEndDay,
+      stStart,
+      stEnd: stEnd || effEndDay,
+      soStart,
+      soEnd: effSoEnd,
       planDist,
       sourceFile: sourceInfo.fileName,
       lastUpdated: sourceInfo.lastUpdated,
       clusterAct: clusterAct || sumSfAct,
       clusterTgt: clusterTgt || sumSfTgt,
       clusterH1: clusterH1 || sumSfH1,
-      remainingDays: Math.max(1, 30 - endDay),
-      soEndDay: soSummary?.maxDay || soEndDaySheet,
+      remainingDays: Math.max(1, 30 - effEndDay),
+      soEndDay: effSoEnd,
       soSummary
     },
     sfList, kecList, whList, dailyList, paketList, tapRevMap, pjpOutlets, taps
