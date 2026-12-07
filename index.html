@@ -434,9 +434,8 @@
    ============================================================================ */
 const DRIVE_FOLDER_ID = "1nE9FB3VIGKuNMwGh5D0QVKHfMbEejxqS";
 const DRIVE_FOLDER_URL = "https://drive.google.com/drive/u/0/folders/1nE9FB3VIGKuNMwGh5D0QVKHfMbEejxqS";
-// Untuk auto-sync harian otomatis bagi SEMUA user tanpa input manual di browser masing-masing,
-// tempel URL Web App Google Apps Script (/exec) dari Code.gs v4 atau "/api/drive-sync" di bawah ini:
-const DEFAULT_DRIVE_ENDPOINT = "";
+// URL Web App Google Apps Script (/exec) untuk auto-sync live otomatis bagi SEMUA user/tim:
+const DEFAULT_DRIVE_ENDPOINT = "https://script.google.com/macros/s/AKfycbycBTjykSFsCso3qr1urjVQ6Gx8TIBqWErLREDrBpc86DppSuHK3orFVYP4zNjMkMhm/exec";
 const DEFAULT_DAILY_SYNC_TIME = "08:00";
 
 const PV_DENOMS = ["ALL", "1D", "2D", "3D", "5D", "7D", "14D", "28D"];
@@ -1400,9 +1399,13 @@ function updateCatalogUI() {
   if (dailyDot && dailyTxt) {
     const lastDate = localStorage.getItem(`sales_plan_last_date_${state.mode}`);
     const syncedToday = lastDate === getTodayStr();
+    const hasPublished = !!(PUBLISHED_MANIFEST && PUBLISHED_MANIFEST.datasets && PUBLISHED_MANIFEST.datasets[state.mode]);
     if (ep && auto) {
       dailyDot.style.background = syncedToday ? "var(--success)" : "var(--primary)";
       dailyTxt.textContent = syncedToday ? `OK ${dailyTime}` : `Auto ${dailyTime}`;
+    } else if (hasPublished) {
+      dailyDot.style.background = "var(--success)";
+      dailyTxt.textContent = "Auto Live";
     } else if (ep) {
       dailyDot.style.background = "var(--warning)";
       dailyTxt.textContent = "Manual";
@@ -1414,10 +1417,14 @@ function updateCatalogUI() {
 
   ["SA", "PV", "MF"].forEach(m => {
     const catEl = document.getElementById("drive-cat-" + m.toLowerCase());
+    const pubEntry = PUBLISHED_MANIFEST?.datasets?.[m] || null;
     if (catEl) {
       const c = DRIVE_CATALOG[m];
       if (c && c.fileName) {
         catEl.textContent = `${c.fileName} (${new Date(c.lastUpdated).toLocaleDateString("id-ID")})`;
+        catEl.style.color = "var(--success)";
+      } else if (pubEntry && pubEntry.fileName) {
+        catEl.textContent = `${pubEntry.fileName} (Auto-Sync)`;
         catEl.style.color = "var(--success)";
       } else if (DATASETS[m] && DATASETS[m].meta) {
         catEl.textContent = `${DATASETS[m].meta.sourceFile} (Built-in)`;
@@ -1430,7 +1437,9 @@ function updateCatalogUI() {
     const lastEl = document.getElementById("drive-last-" + m.toLowerCase());
     if (lastEl) {
       const ts = localStorage.getItem(`sales_plan_last_sync_${m}`);
-      lastEl.textContent = ts ? `Sync terakhir: ${new Date(ts).toLocaleString("id-ID")}` : "Sync terakhir: Belum pernah sync live";
+      if (ts) lastEl.textContent = `Sync terakhir: ${new Date(ts).toLocaleString("id-ID")}`;
+      else if (pubEntry?.syncedAtWib) lastEl.textContent = `Auto-Sync: ${pubEntry.syncedAtWib}`;
+      else lastEl.textContent = "Sync terakhir: Belum pernah sync live";
     }
   });
   renderSidebarNav();
@@ -1717,10 +1726,19 @@ async function initChrome() {
     if (e.target.id === "sf-modal") closeModal();
   });
 
-  const triggerDriveSync = () => {
+  const triggerDriveSync = async () => {
     const ep = getDriveEndpoint();
-    if (!ep) openDriveModal();
-    else syncFromGoogleDrive(false, state.mode);
+    if (ep) {
+      syncFromGoogleDrive(false, state.mode);
+      return;
+    }
+    const ok = await loadPublishedStaticData(true, state.mode);
+    if (ok) {
+      const ent = PUBLISHED_MANIFEST?.datasets?.[state.mode];
+      toast(`Data ${MODE_CONFIG[state.mode].title} terbaru dimuat (${ent?.syncedAtWib || "Auto-Sync"})`);
+    } else {
+      openDriveModal();
+    }
   };
   document.getElementById("btn-drive-sync").addEventListener("click", triggerDriveSync);
   document.getElementById("btn-side-sync").addEventListener("click", () => {
@@ -1787,6 +1805,11 @@ async function initChrome() {
     else exportActionCSV();
   });
 
+  // 1) Selalu tarik data live terpublikasi dari GitHub Actions (./data/manifest.json) untuk seluruh tim
+  loadPublishedStaticData(false);
+  setInterval(() => loadPublishedStaticData(false), 300000);
+
+  // 2) Jika admin juga mengaktifkan endpoint Apps Script pribadi, tetap jalankan auto-sync
   const ep = getDriveEndpoint();
   const autoSync = localStorage.getItem("sales_plan_drive_autosync") !== "0";
   if (ep && autoSync) {
@@ -5000,6 +5023,68 @@ function exportPvOutletsCSV() {
   a.click();
   URL.revokeObjectURL(url);
   toast(`${fmt(rows.length)} outlet PV berhasil diexport ke CSV!`);
+}
+
+/* ============================================================================
+   STATIC GITHUB ACTIONS AUTO-SYNC LOADER (./data/manifest.json & {sa,pv,mf}.json)
+   ============================================================================ */
+let PUBLISHED_MANIFEST = null;
+
+async function loadPublishedStaticData(force = false, onlyMode = null) {
+  try {
+    const mResp = await fetch(`./data/manifest.json?_t=${Date.now()}`, { cache: "no-store" });
+    if (!mResp.ok) return false;
+    const manifest = await mResp.json();
+    if (!manifest || !manifest.datasets) return false;
+    PUBLISHED_MANIFEST = manifest;
+
+    const modes = onlyMode ? [onlyMode] : ["SA", "PV", "MF"];
+    let loadedAny = false;
+    for (const m of modes) {
+      const entry = manifest.datasets[m];
+      if (!entry || !entry.file) continue;
+      DRIVE_CATALOG[m] = {
+        fileId: entry.fileId || "",
+        fileName: entry.fileName || MODE_CONFIG[m].defaultFile,
+        lastUpdated: entry.syncedAt || manifest.syncedAt || ""
+      };
+      const vKey = `static_${entry.hash || entry.syncedAt || ""}`;
+      const liveTs = Date.parse(localStorage.getItem(`sales_plan_last_sync_${m}`) || "") || 0;
+      const pubTs = Date.parse(entry.syncedAt || manifest.syncedAt || "") || 0;
+      if (!force && liveTs > pubTs && VERSION_KEYS[m] && !VERSION_KEYS[m].startsWith("static_")) {
+        loadedAny = true;
+        continue;
+      }
+      if (!force && VERSION_KEYS[m] === vKey && DATASETS[m]?.meta?.lastUpdated) {
+        loadedAny = true;
+        continue;
+      }
+      try {
+        const dResp = await fetch(`./${entry.file}?_t=${encodeURIComponent(entry.hash || Date.now())}`, { cache: "no-store" });
+        if (!dResp.ok) continue;
+        const parsed = await dResp.json();
+        if (!parsed || !parsed.meta) continue;
+        parsed.meta.syncSource = "github-actions";
+        parsed.meta.lastUpdated = entry.syncedAtWib || manifest.syncedAtWib || parsed.meta.lastUpdated || "Auto-Sync";
+        DATASETS[m] = parsed;
+        VERSION_KEYS[m] = vKey;
+        if (m === "PV") PV_DATA = parsed;
+        if (m === "MF") MF_DATA = parsed;
+        await saveDatasetToCache(m, parsed, vKey);
+        if (state.mode === m) {
+          state.modeLoading = false;
+          state.modeError = "";
+          applyParsedDataset(parsed, m);
+        }
+        loadedAny = true;
+      } catch (_) {}
+    }
+    updateCatalogUI();
+    updateHeaderMeta();
+    return loadedAny;
+  } catch (_) {
+    return false;
+  }
 }
 
 /* ============================================================================
