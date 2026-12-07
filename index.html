@@ -347,7 +347,7 @@
       <div class="flex items-start justify-between gap-3 border-b border-[var(--border)] pb-3">
         <div>
           <h2 class="text-base font-semibold">Auto-Sync Harian Google Drive — Folder BEKASI BARU (SA, PV &amp; Manfee)</h2>
-          <p class="text-[var(--muted-foreground)] mt-0.5">Upload file <code>SALES PLAN SA</code>, <code>SALES PLAN PV GARUT</code>, maupun <code>REPORT ST &amp; MANFEE</code> ke folder Google Drive <strong>BEKASI BARU</strong> — dashboard otomatis menarik data harian sesuai modul <strong>SA / PV / Manfee</strong>.</p>
+          <p class="text-[var(--muted-foreground)] mt-0.5">Upload file <code>SALES PLAN SA</code>, <code>SALES PLAN PV GARUT</code>, maupun <code>Report ST &amp; manfee Desember</code> ke folder Google Drive <strong>BEKASI BARU</strong> — dashboard otomatis menarik data harian sesuai modul <strong>SA / PV / Manfee</strong>.</p>
         </div>
         <button id="drive-modal-close" type="button" class="text-xs px-2.5 py-1 rounded-md border border-[var(--border)] hover:bg-[var(--secondary)]">Tutup</button>
       </div>
@@ -469,116 +469,355 @@ const MODE_CONFIG = {
   MF: {
     code: "MF",
     title: "Management Fee",
-    match: "MANFEE",
-    defaultFile: "REPORT ST & MANFEE DESEMBER.xlsx",
+    match: "Report ST & manfee Desember",
+    defaultFile: "Report ST & manfee Desember.xlsx",
     tapAliases: { LIMBANGAN: "TAP CIBIUK", PAHLAWAN: "TAP GARUT KOTA" }
   }
 };
 
-const GAS_V4_SOURCE = `// Google Apps Script v5 — Auto-Sync Harian Folder BEKASI BARU (SA, PV & Management Fee)
-// Folder: https://drive.google.com/drive/u/0/folders/1nE9FB3VIGKuNMwGh5D0QVKHfMbEejxqS
-const FOLDER_ID = "1nE9FB3VIGKuNMwGh5D0QVKHfMbEejxqS";
+const GAS_V4_SOURCE = `/**
+ * Google Apps Script v5 — Multi-File Auto-Sync Bridge (SA, PV & Management Fee)
+ * Folder Google Drive: "BEKASI BARU"
+ * Folder ID: 1nE9FB3VIGKuNMwGh5D0QVKHfMbEejxqS
+ *
+ * Fitur v5:
+ * - Mendukung 3 kategori file sekaligus di folder yang sama:
+ *   1) SA : "SALES PLAN SA V2.xlsx" (?category=SA)
+ *   2) PV : "Sales Plan PV Garut.xlsx" (?category=PV)
+ *   3) MF : "Report ST & manfee Desember" (?category=MF)
+ * - Normalisasi nama file (mengabaikan perbedaan huruf besar/kecil, "&", "_", "-", spasi ganda)
+ *   sehingga "Report ST & manfee Desember", "REPORT_ST_&_MANFEE_DESEMBER.xlsx",
+ *   maupun versi Google Sheets otomatis dikenali & diprioritaskan.
+ * - Mengembalikan katalog file terbaru SA, PV & MF sekaligus (\`catalog.SA\`, \`catalog.PV\`, \`catalog.MF\`)
+ * - Scan folder utama + subfolder (hingga 3 tingkat)
+ * - Memilih file paling baru berdasarkan Math.max(dateCreated, lastUpdated)
+ * - Mendukung file .xlsx, .xls, maupun Google Sheets (otomatis export ke .xlsx)
+ * - Mendukung mode ?meta=1 untuk auto-check ringan tiap 60 detik di web
+ *
+ * PENTING SAAT UPDATE SCRIPT DI script.google.com:
+ * 1. Tempel seluruh kode ini menggantikan kode lama lalu klik Save (Ctrl+S).
+ * 2. Klik "Deploy" -> "Manage deployments" -> ikon pensil (Edit)
+ *    -> Version: pilih "New version" -> klik "Deploy" (agar URL /exec TETAP SAMA).
+ * 3. Pastikan "Execute as" = "Me" dan "Who has access" = "Anyone".
+ */
 
-function classifyFile(name) {
-  const u = String(name || "").toUpperCase();
-  if (u.includes("MANFEE") || u.includes("MANAGEMENT FEE") || u.includes("REPORT ST")) return "MF";
-  if (/(^|[\\s_\\-\\.\\(\\[])PV([\\s_\\-\\.\\)\\]]|$)/.test(u) || u.includes("SALES PLAN PV")) return "PV";
-  if (/(^|[\\s_\\-\\.\\(\\[])SA([\\s_\\-\\.\\)\\]]|$)/.test(u) || u.includes("SALES PLAN SA")) return "SA";
-  return "";
+const FOLDER_ID = "1nE9FB3VIGKuNMwGh5D0QVKHfMbEejxqS";
+const SECRET_TOKEN = "";
+const SCRIPT_VERSION = 5;
+
+function normName(s) {
+  return String(s || "")
+    .toUpperCase()
+    .replace(/\\.XLSX?$/i, "")
+    .replace(/[&_\\-\\.\\(\\)\\[\\]]+/g, " ")
+    .replace(/\\s+/g, " ")
+    .trim();
 }
 
-function getLatestFilesByCategory() {
-  const folder = DriveApp.getFolderById(FOLDER_ID);
+function detectCategory(fileName) {
+  const up = String(fileName || "").toUpperCase();
+  const norm = normName(fileName);
+  // Cek Management Fee (MF) lebih dulu agar "Report ST & manfee Desember" tidak salah masuk SA/PV
+  const isMF =
+    norm.indexOf("MANFEE") >= 0 ||
+    norm.indexOf("MANAGEMENT FEE") >= 0 ||
+    norm.indexOf("REPORT ST") >= 0;
+  if (isMF) return "MF";
+
+  const isPV =
+    /(^|[\\s_\\-\\.\\(\\[])PV([\\s_\\-\\.\\)\\]]|$)/.test(up) ||
+    norm.indexOf("SALES PLAN PV") >= 0;
+  if (isPV) return "PV";
+
+  const isSA =
+    /(^|[\\s_\\-\\.\\(\\[])SA([\\s_\\-\\.\\)\\]]|$)/.test(up) ||
+    norm.indexOf("SALES PLAN SA") >= 0;
+  if (isSA) return "SA";
+
+  return "OTHER";
+}
+
+function collectExcelFiles(folder, depth, results) {
   const files = folder.getFiles();
-  const latest = { SA: null, PV: null, MF: null };
   while (files.hasNext()) {
     const f = files.next();
     if (f.isTrashed()) continue;
     const mime = f.getMimeType();
-    const okMime = mime === MimeType.MICROSOFT_EXCEL ||
+    const name = f.getName();
+    const low = name.toLowerCase();
+    const isExcel =
+      mime === MimeType.MICROSOFT_EXCEL ||
       mime === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" ||
-      mime === MimeType.GOOGLE_SHEETS ||
-      /\\.xlsx?$/i.test(f.getName());
-    if (!okMime) continue;
-    const cat = classifyFile(f.getName());
-    if (!cat) continue;
-    const ms = f.getLastUpdated().getTime();
-    if (!latest[cat] || ms > latest[cat].effectiveMs) {
-      latest[cat] = {
-        file: f,
-        fileId: f.getId(),
-        fileName: f.getName(),
-        mimeType: mime,
-        sizeBytes: f.getSize(),
-        lastUpdated: f.getLastUpdated().toISOString(),
-        effectiveMs: ms
-      };
+      mime === "application/vnd.ms-excel" ||
+      low.endsWith(".xlsx") ||
+      low.endsWith(".xls");
+    const isGoogleSheet = mime === MimeType.GOOGLE_SHEETS;
+    if (!isExcel && !isGoogleSheet) continue;
+
+    const updatedMs = f.getLastUpdated().getTime();
+    const createdMs = f.getDateCreated().getTime();
+    const effectiveMs = Math.max(updatedMs, createdMs);
+    results.push({
+      file: f,
+      id: f.getId(),
+      name: name,
+      norm: normName(name),
+      folder: folder.getName(),
+      category: detectCategory(name),
+      mime: mime,
+      isGoogleSheet: isGoogleSheet,
+      updatedMs: updatedMs,
+      createdMs: createdMs,
+      effectiveMs: effectiveMs
+    });
+  }
+
+  if (depth < 3) {
+    const subs = folder.getFolders();
+    while (subs.hasNext()) {
+      const sub = subs.next();
+      if (!sub.isTrashed()) collectExcelFiles(sub, depth + 1, results);
     }
   }
-  return { folderName: folder.getName(), latest };
 }
 
-function fileToXlsxBase64(item) {
-  if (item.mimeType === MimeType.GOOGLE_SHEETS) {
-    const url = "https://docs.google.com/spreadsheets/d/" + item.fileId + "/export?format=xlsx";
-    const resp = UrlFetchApp.fetch(url, {
-      headers: { Authorization: "Bearer " + ScriptApp.getOAuthToken() },
-      muteHttpExceptions: true
-    });
-    if (resp.getResponseCode() !== 200) throw new Error("Gagal export Google Sheet: HTTP " + resp.getResponseCode());
-    return Utilities.base64Encode(resp.getContent());
+function toMeta(item) {
+  if (!item) return null;
+  return {
+    fileId: item.id,
+    fileName: item.name,
+    fileFolder: item.folder,
+    category: item.category,
+    mimeType: item.mime,
+    lastUpdated: new Date(item.effectiveMs).toISOString(),
+    effectiveMs: item.effectiveMs,
+    sizeBytes: item.file.getSize()
+  };
+}
+
+function pickTargetFile(found, category, match, fileId) {
+  if (fileId) {
+    for (let i = 0; i < found.length; i++) {
+      if (found[i].id === fileId) return found[i];
+    }
   }
-  return Utilities.base64Encode(item.file.getBlob().getBytes());
+
+  const cat = String(category || "").trim().toUpperCase();
+  const kwRaw = String(match || "").trim();
+  const kwNorm = normName(kwRaw);
+
+  // Prioritas 1: cocok kategori DAN keyword ternormalisasi (mis. "Report ST & manfee Desember")
+  if (cat && kwNorm) {
+    for (let i = 0; i < found.length; i++) {
+      if (found[i].category === cat && found[i].norm.indexOf(kwNorm) >= 0) {
+        return found[i];
+      }
+    }
+  }
+
+  // Prioritas 2 khusus MF: utamakan file yang mengandung "REPORT ST" + "MANFEE"
+  if (cat === "MF") {
+    for (let i = 0; i < found.length; i++) {
+      if (
+        found[i].category === "MF" &&
+        found[i].norm.indexOf("REPORT ST") >= 0 &&
+        found[i].norm.indexOf("MANFEE") >= 0
+      ) {
+        return found[i];
+      }
+    }
+  }
+
+  // Prioritas 3: cocok kategori (SA, PV, atau MF) paling baru
+  if (cat) {
+    for (let i = 0; i < found.length; i++) {
+      if (found[i].category === cat) return found[i];
+    }
+    for (let i = 0; i < found.length; i++) {
+      if (found[i].norm.indexOf(cat) >= 0) return found[i];
+    }
+    return null;
+  }
+
+  // Prioritas 4: cocok keyword saja
+  if (kwNorm) {
+    for (let i = 0; i < found.length; i++) {
+      if (found[i].norm.indexOf(kwNorm) >= 0) return found[i];
+    }
+    return null;
+  }
+
+  // Default: file paling baru secara keseluruhan
+  return found[0] || null;
 }
 
 function doGet(e) {
   try {
-    const p = (e && e.parameter) ? e.parameter : {};
-    const rawCat = String(p.category || "SA").toUpperCase();
-    const category = (rawCat === "PV" || rawCat === "MF") ? rawCat : "SA";
-    const metaOnly = p.meta === "1" || p.meta === "true";
-    const { folderName, latest } = getLatestFilesByCategory();
-    const pick = x => x ? { fileId: x.fileId, fileName: x.fileName, lastUpdated: x.lastUpdated, effectiveMs: x.effectiveMs, sizeBytes: x.sizeBytes } : null;
-    const catalog = { SA: pick(latest.SA), PV: pick(latest.PV), MF: pick(latest.MF) };
-    const chosen = latest[category];
-    if (metaOnly) {
-      return ContentService.createTextOutput(JSON.stringify({
-        ok: true, scriptVersion: 5, folderId: FOLDER_ID, folderName, category,
-        fileId: chosen ? chosen.fileId : "", fileName: chosen ? chosen.fileName : "",
-        lastUpdated: chosen ? chosen.lastUpdated : "", effectiveMs: chosen ? chosen.effectiveMs : 0,
-        catalog
-      })).setMimeType(ContentService.MimeType.JSON);
+    const params = (e && e.parameter) ? e.parameter : {};
+    if (SECRET_TOKEN && params.token !== SECRET_TOKEN) {
+      return jsonOut({ ok: false, scriptVersion: SCRIPT_VERSION, error: "Unauthorized: token tidak valid" });
     }
-    if (!chosen) {
-      return ContentService.createTextOutput(JSON.stringify({
-        ok: false, scriptVersion: 5, folderName, catalog,
-        error: "File kategori " + category + " tidak ditemukan di folder " + folderName
-      })).setMimeType(ContentService.MimeType.JSON);
+
+    const rootFolder = DriveApp.getFolderById(FOLDER_ID);
+    const found = [];
+    collectExcelFiles(rootFolder, 0, found);
+
+    if (!found.length) {
+      return jsonOut({
+        ok: false,
+        scriptVersion: SCRIPT_VERSION,
+        folderName: rootFolder.getName(),
+        error: "Belum ada file .xlsx / .xls / Google Sheets di dalam folder " + rootFolder.getName() + "."
+      });
     }
-    const base64 = fileToXlsxBase64(chosen);
-    return ContentService.createTextOutput(JSON.stringify({
-      ok: true, scriptVersion: 5, folderId: FOLDER_ID, folderName, category,
-      fileId: chosen.fileId, fileName: chosen.fileName,
-      lastUpdated: chosen.lastUpdated, effectiveMs: chosen.effectiveMs,
-      catalog, base64
-    })).setMimeType(ContentService.MimeType.JSON);
+
+    // Urutkan dari yang paling baru di-upload / diubah
+    found.sort(function (a, b) { return b.effectiveMs - a.effectiveMs; });
+
+    const latestSA = pickTargetFile(found, "SA", "", "");
+    const latestPV = pickTargetFile(found, "PV", "", "");
+    const latestMF = pickTargetFile(found, "MF", "Report ST & manfee Desember", "");
+    const catalog = {
+      SA: toMeta(latestSA),
+      PV: toMeta(latestPV),
+      MF: toMeta(latestMF)
+    };
+
+    const fileList = found.slice(0, 20).map(function (x) {
+      return {
+        id: x.id,
+        name: x.name,
+        category: x.category,
+        folder: x.folder,
+        lastUpdated: new Date(x.effectiveMs).toISOString()
+      };
+    });
+
+    const reqCategory = String(params.category || "").trim().toUpperCase();
+    const reqMatch = String(params.match || "").trim();
+    const reqFileId = String(params.fileId || "").trim();
+    const target = pickTargetFile(found, reqCategory, reqMatch, reqFileId);
+
+    // Mode cek cepat (?meta=1) tanpa mengunduh isi file
+    if (params.meta === "1" || params.meta === "true") {
+      if (!target && (reqCategory || reqMatch)) {
+        return jsonOut({
+          ok: true,
+          scriptVersion: SCRIPT_VERSION,
+          folderId: FOLDER_ID,
+          folderName: rootFolder.getName(),
+          requestedCategory: reqCategory || null,
+          fileId: null,
+          fileName: null,
+          catalog: catalog,
+          availableFiles: fileList,
+          warning: "File untuk kategori " + (reqCategory || reqMatch) + " belum ditemukan di folder " + rootFolder.getName()
+        });
+      }
+      const chosen = target || found[0];
+      return jsonOut({
+        ok: true,
+        scriptVersion: SCRIPT_VERSION,
+        folderId: FOLDER_ID,
+        folderName: rootFolder.getName(),
+        requestedCategory: reqCategory || chosen.category,
+        fileId: chosen.id,
+        fileName: chosen.name,
+        fileFolder: chosen.folder,
+        category: chosen.category,
+        mimeType: chosen.mime,
+        lastUpdated: new Date(chosen.effectiveMs).toISOString(),
+        effectiveMs: chosen.effectiveMs,
+        sizeBytes: chosen.file.getSize(),
+        catalog: catalog,
+        availableFiles: fileList
+      });
+    }
+
+    if (!target) {
+      return jsonOut({
+        ok: false,
+        scriptVersion: SCRIPT_VERSION,
+        folderId: FOLDER_ID,
+        folderName: rootFolder.getName(),
+        requestedCategory: reqCategory || null,
+        catalog: catalog,
+        availableFiles: fileList,
+        error: "File kategori " + (reqCategory || reqMatch) + " belum ditemukan di folder " + rootFolder.getName() + ". Pastikan file 'Report ST & manfee Desember' (atau file sesuai kategori) ada di dalam folder."
+      });
+    }
+
+    let bytes;
+    if (target.isGoogleSheet) {
+      const exportUrl =
+        "https://docs.google.com/spreadsheets/d/" + target.id + "/export?format=xlsx";
+      const resp = UrlFetchApp.fetch(exportUrl, {
+        headers: { Authorization: "Bearer " + ScriptApp.getOAuthToken() },
+        muteHttpExceptions: true
+      });
+      if (resp.getResponseCode() !== 200) {
+        throw new Error("Gagal export Google Sheet '" + target.name + "': HTTP " + resp.getResponseCode());
+      }
+      bytes = resp.getContent();
+    } else {
+      bytes = target.file.getBlob().getBytes();
+    }
+
+    const base64 = Utilities.base64Encode(bytes);
+
+    return jsonOut({
+      ok: true,
+      scriptVersion: SCRIPT_VERSION,
+      folderId: FOLDER_ID,
+      folderName: rootFolder.getName(),
+      requestedCategory: reqCategory || target.category,
+      fileId: target.id,
+      fileName: target.name,
+      fileFolder: target.folder,
+      category: target.category,
+      lastUpdated: new Date(target.effectiveMs).toISOString(),
+      effectiveMs: target.effectiveMs,
+      sizeBytes: bytes.length,
+      catalog: catalog,
+      availableFiles: fileList,
+      base64: base64
+    });
   } catch (err) {
-    return ContentService.createTextOutput(JSON.stringify({
-      ok: false, scriptVersion: 5, error: String(err && err.message ? err.message : err)
-    })).setMimeType(ContentService.MimeType.JSON);
+    return jsonOut({
+      ok: false,
+      scriptVersion: SCRIPT_VERSION,
+      error: String(err && err.message ? err.message : err)
+    });
   }
 }
 
-// Opsional: Jalankan sekali untuk memasang trigger pengecekan harian pukul 08:00 WIB
+function jsonOut(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+// Opsional: Jalankan sekali di editor Apps Script untuk memasang trigger pengecekan harian pukul 08:00 WIB
 function installDailySyncTrigger() {
-  ScriptApp.getProjectTriggers().forEach(t => {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
     if (t.getHandlerFunction() === "dailyHealthCheck") ScriptApp.deleteTrigger(t);
   });
   ScriptApp.newTrigger("dailyHealthCheck").timeBased().everyDays(1).atHour(8).create();
 }
+
 function dailyHealthCheck() {
-  const { folderName, latest } = getLatestFilesByCategory();
-  Logger.log("Daily Check " + folderName + " | SA=" + (latest.SA ? latest.SA.fileName : "-") + " | PV=" + (latest.PV ? latest.PV.fileName : "-") + " | MF=" + (latest.MF ? latest.MF.fileName : "-"));
+  const rootFolder = DriveApp.getFolderById(FOLDER_ID);
+  const found = [];
+  collectExcelFiles(rootFolder, 0, found);
+  found.sort(function (a, b) { return b.effectiveMs - a.effectiveMs; });
+  const sa = pickTargetFile(found, "SA", "", "");
+  const pv = pickTargetFile(found, "PV", "", "");
+  const mf = pickTargetFile(found, "MF", "Report ST & manfee Desember", "");
+  Logger.log(
+    "Daily Check " + rootFolder.getName() +
+    " | SA=" + (sa ? sa.name : "-") +
+    " | PV=" + (pv ? pv.name : "-") +
+    " | MF=" + (mf ? mf.name : "-")
+  );
 }`;
 
 function normalizeTap(raw) {
@@ -4866,8 +5105,8 @@ async function testDriveConnection() {
     const data = await fetchDriveJson(buildNoCacheUrl(endpoint, `meta=1&category=${state.mode}`));
     if (!data.ok) throw new Error(data.error || "Endpoint mengembalikan ok=false");
     applyCatalogFromResponse(data);
-    if ((data.scriptVersion || 0) < 3) {
-      setDriveLog("Koneksi tersambung, namun Google Apps Script Anda masih versi lama. Update Code.gs ke v5 (tersedia di modal ini) lalu Deploy New Version agar mendukung SA, PV & Manfee.", true);
+    if ((data.scriptVersion || 0) < 5) {
+      setDriveLog(`Koneksi tersambung (Script v${data.scriptVersion || 1}), namun belum mendukung Management Fee. Update Code.gs ke v5 (salin dari modal ini) lalu Deploy -> Manage deployments -> Edit -> New version -> Deploy.`, true);
       return;
     }
     const saTxt = data.catalog?.SA ? `SA: "${data.catalog.SA.fileName}"` : "SA: belum ada";
@@ -6461,21 +6700,33 @@ function parseManfeeWorkbook(wb, sourceInfo) {
     return XLSX.utils.sheet_to_json(sh, opts);
   };
 
-  // 1. SUMMARY CLUSTER (Divisi Mobile, HH, WOK GARUT cols N..V -> indices 13..21)
+  // 1. SUMMARY CLUSTER (Auto-detect DIVISI + TARGET FEE table — mendukung kolom N..V maupun R..Z)
   const scRows = getRowsAny(["SUMMARY CLUSTER"]);
   const divisiRows = [];
-  for (let i = 3; i < Math.min(12, scRows.length); i++) {
+  let divStartCol = 13;
+  let divStartRow = 4;
+  for (let rIdx = 0; rIdx < Math.min(8, scRows.length); rIdx++) {
+    const row = scRows[rIdx] || [];
+    for (let cIdx = 0; cIdx < row.length; cIdx++) {
+      if (str(row[cIdx]).toUpperCase() === "DIVISI" && str(row[cIdx + 2]).toUpperCase().includes("TARGET")) {
+        divStartCol = cIdx;
+        divStartRow = rIdx + 1;
+        break;
+      }
+    }
+  }
+  for (let i = divStartRow; i < Math.min(divStartRow + 8, scRows.length); i++) {
     const r = scRows[i] || [];
-    const div = str(r[13]);
+    const div = str(r[divStartCol]);
     if (!div || div.toUpperCase() === "DIVISI") continue;
-    const nodinOct = Math.round(num(r[14]));
-    const tgt = Math.round(num(r[15]));
-    const mtd = Math.round(num(r[16]));
-    const ach = +(num(r[17]) * 100).toFixed(1);
-    const gr = +(num(r[18]) * 100).toFixed(1);
-    const gap = Math.round(num(r[19]));
-    const h1 = Math.round(num(r[20]));
-    const add = Math.round(num(r[21]));
+    const nodinOct = Math.round(num(r[divStartCol + 1]));
+    const tgt = Math.round(num(r[divStartCol + 2]));
+    const mtd = Math.round(num(r[divStartCol + 3]));
+    const ach = +(num(r[divStartCol + 4]) * 100).toFixed(1);
+    const gr = +(num(r[divStartCol + 5]) * 100).toFixed(1);
+    const gap = Math.round(num(r[divStartCol + 6]));
+    const h1 = Math.round(num(r[divStartCol + 7]));
+    const add = Math.round(num(r[divStartCol + 8]));
     if (tgt > 0 || mtd > 0 || nodinOct > 0) {
       divisiRows.push({
         div, nodinOct, tgt, mtd, ach, gr, gap, h1, add,
