@@ -1254,7 +1254,7 @@ async function initChrome() {
 
   for (const m of ["SA", "PV"]) {
     const cached = await loadDatasetFromCache(m);
-    const validPvCache = m !== "PV" || (cached?.dataset?.kecList && cached.dataset.kecList.length > 0 && (cached?.dataset?.meta?.pvParserRev || 0) >= 2);
+    const validPvCache = m !== "PV" || (cached?.dataset?.kecList && cached.dataset.kecList.length > 0 && (cached?.dataset?.meta?.pvParserRev || 0) >= 3);
     if (cached && cached.dataset && cached.dataset.sfList && cached.dataset.sfList.length && validPvCache) {
       DATASETS[m] = cached.dataset;
       VERSION_KEYS[m] = cached.versionKey || "";
@@ -4833,8 +4833,12 @@ function readWorkbookFast(input, type) {
     return u === "RAW REEDEM" || u === "RAW REDEEM";
   });
   if (redName) {
-    const redWb = XLSX.read(input, { type, sheets: [redName], sheetRows: 20 });
-    if (redWb.Sheets && redWb.Sheets[redName]) wb.Sheets[redName] = redWb.Sheets[redName];
+    const redWb = XLSX.read(input, { type, sheets: [redName], sheetRows: 25 });
+    if (redWb.Sheets && redWb.Sheets[redName]) {
+      wb.Sheets[redName] = redWb.Sheets[redName];
+      if (!wb.SheetNames) wb.SheetNames = [];
+      if (!wb.SheetNames.includes(redName)) wb.SheetNames.push(redName);
+    }
   }
   return wb;
 }
@@ -4886,7 +4890,7 @@ function parsePvWorkbook(wb, sourceInfo) {
     return isFinite(n) ? n : 0;
   };
   const str = v => (v === null || v === undefined ? "" : String(v).trim());
-  const sheetNames = wb.SheetNames || Object.keys(wb.Sheets || {});
+  const sheetNames = [...new Set([...(wb.SheetNames || []), ...Object.keys(wb.Sheets || {})])];
   const getRowsAny = (candidates, maxRowLimit = 0) => {
     const list = Array.isArray(candidates) ? candidates : [candidates];
     let matched = null;
@@ -5448,7 +5452,7 @@ function parsePvWorkbook(wb, sourceInfo) {
       startDay, endDay, week: weekLbl,
       planDist: endDay + 1,
       pjpStockDay,
-      pvParserRev: 2,
+      pvParserRev: 3,
       kecSheetName,
       updateStDay: updSt,
       updateRedeemDay: updRed,
