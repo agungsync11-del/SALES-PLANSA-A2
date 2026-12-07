@@ -4194,32 +4194,8 @@ function renderPvKecamatan() {
   `;
 
   const sheetLbl = escHtml(m.kecSheetName || "ST to Reedem");
-  const pivTotN = m.redeemTotalN || m.clusterRedN || 0;
-  const pivTotN1 = m.redeemTotalN1 || m.rawRedeemN1Total || (m.clusterRedN1 !== m.clusterRedN ? m.clusterRedN1 : 0) || 0;
-  const pivTotGr = pivTotN1 > 0 ? ((pivTotN / pivTotN1 - 1) * 100) : (pivTotN > 0 ? 100 : 0);
-  const pivotHtml = (m.redeemPivot && m.redeemPivot.length) ? `
-    <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-2">
-      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div class="font-semibold">Ringkasan Redeem N vs N-1 (Cluster Garut: ${fmt(pivTotN)} trx vs N-1 ${fmt(pivTotN1)} trx &middot; <span class="${pivTotGr >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${fmtPct(pivTotGr, true)} MoM</span>)</div>
-        <span class="text-[11px] px-2 py-0.5 rounded ${m.updateRedeemDay > 0 ? "badge-ok" : "badge-warn"}">Sheet ${sheetLbl}: Update ST = H-${m.updateStDay} &middot; Update Redeem = H-${m.updateRedeemDay}</span>
-      </div>
-      <div class="grid grid-cols-4 sm:grid-cols-8 gap-1.5 text-xs">
-        ${m.redeemPivot.map(p => {
-          const pgr = p.n1 > 0 ? ((p.n / p.n1 - 1) * 100) : (p.n > 0 ? 100 : 0);
-          return `
-            <div class="p-2 rounded-lg bg-[var(--secondary)] text-center">
-              <div class="font-semibold text-[var(--primary)]">${escHtml(p.val)}</div>
-              <div class="font-bold tabular-nums">${fmt(p.n)}</div>
-              <div class="text-[10px] tabular-nums text-[var(--muted-foreground)]">N-1: ${fmt(p.n1)}</div>
-              <div class="text-[10px] font-semibold tabular-nums ${pgr >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${fmtPct(pgr, true)} MoM</div>
-            </div>`;
-        }).join("")}
-      </div>
-    </section>
-  ` : "";
 
   return `
-    ${pivotHtml}
     <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
       <div class="lg:col-span-4 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
         <div>
