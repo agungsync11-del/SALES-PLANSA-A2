@@ -1254,13 +1254,13 @@ async function initChrome() {
 
   for (const m of ["SA", "PV"]) {
     const cached = await loadDatasetFromCache(m);
-    const validPvCache = m !== "PV" || (cached?.dataset?.kecList && cached.dataset.kecList.length > 0);
+    const validPvCache = m !== "PV" || (cached?.dataset?.kecList && cached.dataset.kecList.length > 0 && (cached?.dataset?.meta?.pvParserRev || 0) >= 2);
     if (cached && cached.dataset && cached.dataset.sfList && cached.dataset.sfList.length && validPvCache) {
       DATASETS[m] = cached.dataset;
       VERSION_KEYS[m] = cached.versionKey || "";
       if (m === "PV") PV_DATA = cached.dataset;
     } else if (m === "PV" && cached) {
-      // Force re-sync jika cache PV lama memiliki 0 kecamatan (sebelum dukungan sheet "ST to Reedem")
+      // Force re-sync jika cache PV lama sebelum perbaikan parser "ST to Reedem" v2
       localStorage.removeItem("sales_plan_last_date_PV");
     }
   }
@@ -2988,13 +2988,21 @@ function renderPvOverview() {
     if (km.stGr < 0) negStKec++;
     if (k.status !== "AMAN") anomKec++;
   });
-  if (redN === 0 && redN1 === 0 && state.tap === "ALL") {
-    if (dSel === "ALL" && (m.redeemTotalN || m.redeemTotalN1)) {
-      redN = m.redeemTotalN || 0;
-      redN1 = m.redeemTotalN1 || 0;
-    } else if (dSel !== "ALL" && Array.isArray(m.redeemPivot)) {
+  if (redN === 0 && state.tap === "ALL") {
+    if (dSel === "ALL") {
+      if (m.clusterRedN > 0) {
+        redN = m.clusterRedN;
+        if (redN1 === 0 && m.clusterRedN1 > 0) redN1 = m.clusterRedN1;
+      } else if (m.redeemTotalN > 0) {
+        redN = m.redeemTotalN;
+        if (m.redeemTotalN1 > 0) redN1 = m.redeemTotalN1;
+      }
+    } else if (Array.isArray(m.redeemPivot)) {
       const hit = m.redeemPivot.find(p => String(p.val || "").toUpperCase() === dSel);
-      if (hit) { redN = hit.n || 0; redN1 = hit.n1 || 0; }
+      if (hit && hit.n > 0) {
+        redN = hit.n;
+        if (hit.n1 > 0) redN1 = hit.n1;
+      }
     }
   }
   const stGr = stN1 > 0 ? ((stN / stN1 - 1) * 100) : (stN > 0 ? 100 : 0);
@@ -5219,19 +5227,45 @@ function parsePvWorkbook(wb, sourceInfo) {
     }
   }
 
-  // Detect denom validity column bases dynamically if present on header row, else use standard 72-col layout
+  // Detect ST & Redeem ALL DENOM columns using BOTH main header and sub-header (N-1 / N)
   const KEC_DENOM_BASES = [["1D",17],["2D",25],["3D",33],["5D",41],["7D",49],["14D",57],["28D",65]];
   const hdrRow = kecRows[hdrRowIdx] || [];
   const subHdrRow = kecRows[hdrRowIdx + 1] || [];
   let cStN1 = 8, cStN = 9, cRedN1 = 11, cRedN = 12, cRatio = 14, cStatus = 15;
+  let redBlockStart = -1;
   for (let c = 6; c < Math.min(20, hdrRow.length); c++) {
     const h = str(hdrRow[c]).toUpperCase();
-    if (h.includes("ST ALL") || h === "ST") { cStN1 = c; cStN = c + 1; }
-    if (h.includes("REDEEM ALL") || h.includes("REEDEM ALL") || h === "REDEEM" || h === "REEDEM") {
+    if (h.includes("ST ALL") || h === "ST") {
+      cStN1 = c; cStN = c + 1;
+      for (let s = c; s < Math.min(c + 4, subHdrRow.length); s++) {
+        const sh = str(subHdrRow[s]).toUpperCase();
+        if (sh === "N-1" || sh === "ST N-1" || sh === "MTD N-1") cStN1 = s;
+        else if (sh === "N" || sh === "ST N" || sh === "MTD N" || sh === "ACTUAL") cStN = s;
+      }
+    }
+    if ((h.includes("REDEEM") || h.includes("REEDEM") || h.includes("SO ALL")) && !h.includes("/") && !h.includes("RATIO")) {
+      redBlockStart = c;
       cRedN1 = c; cRedN = c + 1;
+      for (let s = c; s < Math.min(c + 4, subHdrRow.length); s++) {
+        const sh = str(subHdrRow[s]).toUpperCase();
+        if (sh === "N-1" || sh === "REDEEM N-1" || sh === "REEDEM N-1" || sh === "MTD N-1") cRedN1 = s;
+        else if (sh === "N" || sh === "REDEEM N" || sh === "REEDEM N" || sh === "MTD N" || sh === "ACTUAL") cRedN = s;
+      }
     }
     if (h.includes("RECOMEND") || h.includes("RECOMMEND") || h.includes("STATUS")) {
       cStatus = c; cRatio = c - 1;
+    }
+  }
+  // Fallback: if no explicit REDEEM header found in hdrRow, look for 2nd N-1 / N pair in subHdrRow (cols 10..15)
+  if (redBlockStart < 0) {
+    for (let s = Math.max(cStN + 1, 10); s < Math.min(16, subHdrRow.length); s++) {
+      const sh = str(subHdrRow[s]).toUpperCase();
+      if (sh === "N-1") {
+        cRedN1 = s;
+        if (str(subHdrRow[s + 1]).toUpperCase() === "N") cRedN = s + 1;
+        else if (str(subHdrRow[s + 2]).toUpperCase() === "N") cRedN = s + 2;
+        break;
+      }
     }
   }
   KEC_DENOM_BASES.forEach(pair => {
@@ -5244,6 +5278,21 @@ function parsePvWorkbook(wb, sourceInfo) {
       }
     }
   });
+
+  // Also capture Cluster summary row totals from ST to Reedem as cross-check
+  let clusterRedN1 = 0, clusterRedN = 0;
+  for (let i = Math.max(0, hdrRowIdx); i < Math.min(12, kecRows.length); i++) {
+    const r = kecRows[i] || [];
+    if (str(r[2]).toUpperCase().includes("CLUSTER")) {
+      clusterRedN1 = Math.round(num(r[cRedN1]));
+      clusterRedN = Math.round(num(r[cRedN]));
+      if (clusterRedN === 0) {
+        const clDenRedN = KEC_DENOM_BASES.reduce((a, [, base]) => a + Math.round(num(r[base + 4])), 0);
+        if (clDenRedN > 0) clusterRedN = clDenRedN;
+      }
+      break;
+    }
+  }
 
   const kecList = [];
   let block = [];
@@ -5266,26 +5315,47 @@ function parsePvWorkbook(wb, sourceInfo) {
       continue;
     }
     const dMap = {};
+    let denomRedN1 = 0, denomRedN = 0;
     KEC_DENOM_BASES.forEach(([dk, base]) => {
-      dMap[dk] = [Math.round(num(r[base])), Math.round(num(r[base+1])), Math.round(num(r[base+3])), Math.round(num(r[base+4]))];
+      const dn1 = Math.round(num(r[base + 3])), dn = Math.round(num(r[base + 4]));
+      denomRedN1 += dn1; denomRedN += dn;
+      dMap[dk] = [Math.round(num(r[base])), Math.round(num(r[base+1])), dn1, dn];
     });
+    const rowStN1 = Math.round(num(r[cStN1])), rowStN = Math.round(num(r[cStN]));
+    let rowRedN1 = Math.round(num(r[cRedN1])), rowRedN = Math.round(num(r[cRedN]));
+    // Jika ALL DENOM Redeem N di sheet = 0 tetapi breakdown 1D..28D terisi, rollup otomatis dari 7 denom
+    if (rowRedN === 0 && denomRedN > 0) rowRedN = denomRedN;
+    if (rowRedN1 === 0 && denomRedN1 > 0) rowRedN1 = denomRedN1;
+    const rawRatio = +num(r[cRatio]).toFixed(2);
+    const effRatio = rawRatio > 0 ? rawRatio : (rowRedN > 0 ? +(rowStN / rowRedN).toFixed(2) : 0);
     block.push({
       kec: nm, tap: tp, pjp: Math.round(num(r[3])), oaN1: Math.round(num(r[4])), oa: Math.round(num(r[5])),
-      stN1: Math.round(num(r[cStN1])), st: Math.round(num(r[cStN])), redN1: Math.round(num(r[cRedN1])), red: Math.round(num(r[cRedN])),
-      ratio: +num(r[cRatio]).toFixed(2), status: str(r[cStatus]) || "AMAN", d: dMap
+      stN1: rowStN1, st: rowStN, redN1: rowRedN1, red: rowRedN,
+      ratio: effRatio, status: str(r[cStatus]) || "AMAN", d: dMap
     });
   }
   flushBlock();
 
-  // 6. raw reedem pivot (first 20 rows only!)
+  // 6. raw reedem pivot (first 20 rows only — auto-detect pivot columns with fallback 22/23/24)
   const redPivotRows = getRowsAny(["raw reedem", "RAW REDEEM"], 20);
   const redeemPivot = [];
   let redTotN = 0, redTotN1 = 0;
-  for (let i = 4; i < redPivotRows.length; i++) {
+  let pLblCol = 22, pNCol = 23, pN1Col = 24, pStartRow = 4;
+  for (let i = 0; i < Math.min(10, redPivotRows.length); i++) {
+    const r = redPivotRows[i] || [];
+    for (let c = 14; c < r.length - 1; c++) {
+      const h = str(r[c]).toUpperCase();
+      const hNext = str(r[c + 1]).toUpperCase();
+      if (h === "N" && hNext === "N-1") { pLblCol = c - 1; pNCol = c; pN1Col = c + 1; pStartRow = i + 1; break; }
+      if (h === "N-1" && hNext === "N") { pLblCol = c - 1; pN1Col = c; pNCol = c + 1; pStartRow = i + 1; break; }
+    }
+  }
+  for (let i = pStartRow; i < redPivotRows.length; i++) {
     const r = redPivotRows[i];
-    const lbl = str(r[22]);
-    if (!lbl || lbl.toUpperCase().startsWith("GRAND")) continue;
-    const rn = Math.round(num(r[23])), rn1 = Math.round(num(r[24]));
+    if (!r) continue;
+    const lbl = str(r[pLblCol]);
+    if (!lbl || lbl.toUpperCase().startsWith("GRAND") || lbl.toUpperCase().startsWith("TOTAL") || lbl.toUpperCase().includes("LABEL")) continue;
+    const rn = Math.round(num(r[pNCol])), rn1 = Math.round(num(r[pN1Col]));
     if (rn > 0 || rn1 > 0) {
       redeemPivot.push({ val: lbl, n: rn, n1: rn1 });
       redTotN += rn; redTotN1 += rn1;
@@ -5378,9 +5448,12 @@ function parsePvWorkbook(wb, sourceInfo) {
       startDay, endDay, week: weekLbl,
       planDist: endDay + 1,
       pjpStockDay,
+      pvParserRev: 2,
       kecSheetName,
       updateStDay: updSt,
       updateRedeemDay: updRed,
+      clusterRedN,
+      clusterRedN1,
       sourceFile: sourceInfo.fileName,
       lastUpdated: sourceInfo.lastUpdated,
       clusterTgt: clusterMeta.tgt || sfList.reduce((a, r) => a + r.tgt, 0),
