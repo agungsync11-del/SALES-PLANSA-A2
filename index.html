@@ -1254,7 +1254,7 @@ async function initChrome() {
 
   for (const m of ["SA", "PV"]) {
     const cached = await loadDatasetFromCache(m);
-    const validPvCache = m !== "PV" || (cached?.dataset?.kecList && cached.dataset.kecList.length > 0 && (cached?.dataset?.meta?.pvParserRev || 0) >= 3);
+    const validPvCache = m !== "PV" || (cached?.dataset?.kecList && cached.dataset.kecList.length > 0 && (cached?.dataset?.meta?.pvParserRev || 0) >= 4);
     if (cached && cached.dataset && cached.dataset.sfList && cached.dataset.sfList.length && validPvCache) {
       DATASETS[m] = cached.dataset;
       VERSION_KEYS[m] = cached.versionKey || "";
@@ -2990,18 +2990,29 @@ function renderPvOverview() {
   });
   if (redN === 0 && state.tap === "ALL") {
     if (dSel === "ALL") {
-      if (m.clusterRedN > 0) {
-        redN = m.clusterRedN;
-        if (redN1 === 0 && m.clusterRedN1 > 0) redN1 = m.clusterRedN1;
-      } else if (m.redeemTotalN > 0) {
-        redN = m.redeemTotalN;
-        if (m.redeemTotalN1 > 0) redN1 = m.redeemTotalN1;
-      }
+      if (m.clusterRedN > 0) redN = m.clusterRedN;
+      else if (m.redeemTotalN > 0) redN = m.redeemTotalN;
     } else if (Array.isArray(m.redeemPivot)) {
       const hit = m.redeemPivot.find(p => String(p.val || "").toUpperCase() === dSel);
-      if (hit && hit.n > 0) {
-        redN = hit.n;
-        if (hit.n1 > 0) redN1 = hit.n1;
+      if (hit && hit.n > 0) redN = hit.n;
+    }
+  }
+  if (redN1 === 0) {
+    if (state.tap !== "ALL" && m.rawRedeemN1ByTap && m.rawRedeemN1ByTap[state.tap]) {
+      const tb = m.rawRedeemN1ByTap[state.tap];
+      redN1 = dSel === "ALL" ? (tb.all || 0) : (tb.byDenom?.[dSel] || 0);
+    } else if (state.tap === "ALL") {
+      if (dSel === "ALL") {
+        if (m.clusterRedN1 > 0 && m.clusterRedN1 !== m.clusterRedN) redN1 = m.clusterRedN1;
+        else if (m.rawRedeemN1Total > 0) redN1 = m.rawRedeemN1Total;
+        else if (m.redeemTotalN1 > 0) redN1 = m.redeemTotalN1;
+      } else {
+        if (m.rawRedeemN1ByDenom && m.rawRedeemN1ByDenom[dSel] > 0) {
+          redN1 = m.rawRedeemN1ByDenom[dSel];
+        } else if (Array.isArray(m.redeemPivot)) {
+          const hit = m.redeemPivot.find(p => String(p.val || "").toUpperCase() === dSel);
+          if (hit && hit.n1 > 0) redN1 = hit.n1;
+        }
       }
     }
   }
@@ -3213,7 +3224,8 @@ function renderPvOverview() {
         </div>
         <div>
           <div class="text-[var(--muted-foreground)]">Redeem (${denomLbl})</div>
-          <div class="text-lg font-bold tabular-nums mt-0.5">${fmt(redN)}</div>
+          <div class="text-lg font-bold tabular-nums mt-0.5">${fmt(redN)} <span class="text-xs font-semibold ${redGr >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${fmtPct(redGr, true)}</span></div>
+          <div class="text-[11px] text-[var(--muted-foreground)] tabular-nums">N-1: ${fmt(redN1)} (${redDiffStr})</div>
         </div>
         <div>
           <div class="text-[var(--muted-foreground)]">Omset Nota PV</div>
@@ -3290,7 +3302,7 @@ function renderPvOverview() {
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-1.5">
         <div class="flex items-center justify-between gap-1 text-xs text-[var(--muted-foreground)]">
           <span class="truncate">Redeem (${denomLbl}) &middot; s/d H-${m.updateRedeemDay || 2}</span>
-          <span class="font-semibold shrink-0 ${redGr >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${fmtPct(redGr, true)}</span>
+          <span class="font-semibold shrink-0 ${redGr >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${fmtPct(redGr, true)} MoM</span>
         </div>
         <div class="flex items-baseline justify-between gap-2">
           <span class="text-2xl font-bold tabular-nums">${fmt(redN)}</span>
@@ -3299,7 +3311,7 @@ function renderPvOverview() {
         <div class="w-full h-1.5 rounded-full bg-[var(--secondary)] overflow-hidden">
           <div class="h-full rounded-full ${redDiff >= 0 ? "bg-[var(--success)]" : "bg-[var(--error)]"}" style="width:${redBarPct.toFixed(1)}%"></div>
         </div>
-        <div class="text-xs text-[var(--muted-foreground)]">Redeem N-1 (H-1&ndash;${m.updateRedeemDay || 2}): <strong class="text-[var(--foreground)]">${fmt(redN1)} trx</strong> &middot; MoM ${fmtPct(redGr, true)}</div>
+        <div class="text-xs text-[var(--muted-foreground)]">Redeem N-1 (H-1&ndash;${m.updateRedeemDay || 2}): <strong class="text-[var(--foreground)]">${fmt(redN1)} trx</strong> &middot; MoM <strong class="${redGr >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${fmtPct(redGr, true)}</strong></div>
       </div>
 
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-1.5">
@@ -3763,27 +3775,31 @@ function renderPvKecamatan() {
         const cx = 58 + (Math.sqrt(Math.max(0, k._m.st)) / Math.sqrt(maxX)) * 474;
         const cy = 178 - (Math.sqrt(Math.max(0, yVal)) / Math.sqrt(maxY)) * 150;
         const r = (k.status !== "AMAN" || k._m.stGr < 0) ? 6 : 4.5;
-        const tip = `<strong>${escHtml(k.kec)}</strong> (${k.tap})<br/>Status: <b>${k.status}</b> &middot; OA: ${k.oa}/${k.pjp}<br/>ST (${denomLbl}): ${fmt(k._m.stN1)} &rarr; <b>${fmt(k._m.st)}</b> (${fmtPct(k._m.stGr, true)})<br/>Redeem: ${fmt(k._m.redN1)} &rarr; <b>${fmt(k._m.red)}</b>`;
+        const tip = `<strong>${escHtml(k.kec)}</strong> (${k.tap})<br/>Status: <b>${k.status}</b> &middot; OA: ${k.oa}/${k.pjp}<br/>ST (${denomLbl}): ${fmt(k._m.stN1)} &rarr; <b>${fmt(k._m.st)}</b> (${fmtPct(k._m.stGr, true)})<br/>Redeem: ${fmt(k._m.redN1)} &rarr; <b>${fmt(k._m.red)}</b> (${fmtPct(k._m.redGr, true)} MoM)`;
         return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}" fill="${dotColor(k)}" fill-opacity="0.88" stroke="var(--card)" stroke-width="1.5" class="cursor-pointer" onmousemove="showTooltip(event, \`${tip}\`)" onmouseleave="hideTooltip()" />`;
       }).join("")}
     </svg>
   `;
 
   const sheetLbl = escHtml(m.kecSheetName || "ST to Reedem");
+  const pivTotN = m.redeemTotalN || m.clusterRedN || 0;
+  const pivTotN1 = m.redeemTotalN1 || m.rawRedeemN1Total || (m.clusterRedN1 !== m.clusterRedN ? m.clusterRedN1 : 0) || 0;
+  const pivTotGr = pivTotN1 > 0 ? ((pivTotN / pivTotN1 - 1) * 100) : (pivTotN > 0 ? 100 : 0);
   const pivotHtml = (m.redeemPivot && m.redeemPivot.length) ? `
     <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-2">
       <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div class="font-semibold">Ringkasan Pivot <code>raw reedem</code> (Cluster Garut: ${fmt(m.redeemTotalN)} trx vs N-1 ${fmt(m.redeemTotalN1)} trx)</div>
+        <div class="font-semibold">Ringkasan Redeem N vs N-1 (Cluster Garut: ${fmt(pivTotN)} trx vs N-1 ${fmt(pivTotN1)} trx &middot; <span class="${pivTotGr >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${fmtPct(pivTotGr, true)} MoM</span>)</div>
         <span class="text-[11px] px-2 py-0.5 rounded ${m.updateRedeemDay > 0 ? "badge-ok" : "badge-warn"}">Sheet ${sheetLbl}: Update ST = H-${m.updateStDay} &middot; Update Redeem = H-${m.updateRedeemDay}</span>
       </div>
       <div class="grid grid-cols-4 sm:grid-cols-8 gap-1.5 text-xs">
         ${m.redeemPivot.map(p => {
-          const pgr = p.n1 > 0 ? ((p.n / p.n1 - 1) * 100) : 0;
+          const pgr = p.n1 > 0 ? ((p.n / p.n1 - 1) * 100) : (p.n > 0 ? 100 : 0);
           return `
             <div class="p-2 rounded-lg bg-[var(--secondary)] text-center">
               <div class="font-semibold text-[var(--primary)]">${escHtml(p.val)}</div>
               <div class="font-bold tabular-nums">${fmt(p.n)}</div>
-              <div class="text-[10px] tabular-nums ${pgr >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${fmtPct(pgr, true)}</div>
+              <div class="text-[10px] tabular-nums text-[var(--muted-foreground)]">N-1: ${fmt(p.n1)}</div>
+              <div class="text-[10px] font-semibold tabular-nums ${pgr >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${fmtPct(pgr, true)} MoM</div>
             </div>`;
         }).join("")}
       </div>
@@ -3838,7 +3854,8 @@ function renderPvKecamatan() {
               <th class="py-2 px-2 font-medium text-right">OA / PJP</th>
               <th class="py-2 px-2 font-medium text-right">ST (${denomLbl})</th>
               <th class="py-2 px-2 font-medium text-right">GR ST</th>
-              <th class="py-2 px-2 font-medium text-right">Redeem</th>
+              <th class="py-2 px-2 font-medium text-right">Redeem (N-1 &rarr; N)</th>
+              <th class="py-2 px-2 font-medium text-right">MoM Red</th>
               <th class="py-2 px-2 font-medium text-right">ST/RED</th>
               <th class="py-2 pl-3 font-medium">Breakdown ST per Denom (1D / 2D / 3D / 5D / 7D / 14D / 28D)</th>
             </tr>
@@ -3857,7 +3874,8 @@ function renderPvKecamatan() {
                   <td class="py-2.5 px-2 text-right tabular-nums">${k.oa}/${k.pjp} <span class="text-[var(--muted-foreground)]">(${fmtDec(oaPct,0)}%)</span></td>
                   <td class="py-2.5 px-2 text-right tabular-nums"><span class="text-[var(--muted-foreground)]">${fmt(k._m.stN1)} &rarr;</span> <strong>${fmt(k._m.st)}</strong></td>
                   <td class="py-2.5 px-2 text-right tabular-nums font-medium ${k._m.stGr >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${fmtPct(k._m.stGr, true)}</td>
-                  <td class="py-2.5 px-2 text-right tabular-nums">${fmt(k._m.red)}</td>
+                  <td class="py-2.5 px-2 text-right tabular-nums"><span class="text-[var(--muted-foreground)]">${fmt(k._m.redN1)} &rarr;</span> <strong>${fmt(k._m.red)}</strong></td>
+                  <td class="py-2.5 px-2 text-right tabular-nums font-medium ${k._m.redGr >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${(k._m.red > 0 || k._m.redN1 > 0) ? fmtPct(k._m.redGr, true) : "-"}</td>
                   <td class="py-2.5 px-2 text-right tabular-nums">${k._m.red > 0 ? fmtDec(k._m.ratio, 2) + "x" : "-"}</td>
                   <td class="py-2.5 pl-3 text-[11px] tabular-nums text-[var(--muted-foreground)]">
                     ${["1D","2D","3D","5D","7D","14D","28D"].map(dk => {
@@ -4825,13 +4843,16 @@ async function syncFromGoogleDrive(silent = false, targetMode = state.mode) {
 function readWorkbookFast(input, type) {
   const metaWb = XLSX.read(input, { type, bookSheets: true });
   const names = metaWb.SheetNames || [];
-  const skip = new Set(["RAW REEDEM", "RAW REDEEM", "CLUE"]);
-  const keep = names.filter(n => !skip.has(n.trim().toUpperCase()));
-  const wb = keep.length ? XLSX.read(input, { type, sheets: keep }) : XLSX.read(input, { type });
-  const redName = names.find(n => {
+  const isRawRedeemName = n => {
     const u = n.trim().toUpperCase();
-    return u === "RAW REEDEM" || u === "RAW REDEEM";
+    return u === "RAW REEDEM" || u === "RAW REDEEM" || (u.includes("RAW") && (u.includes("REEDEM") || u.includes("REDEEM")));
+  };
+  const keep = names.filter(n => {
+    const u = n.trim().toUpperCase();
+    return u !== "CLUE" && !isRawRedeemName(n);
   });
+  const wb = keep.length ? XLSX.read(input, { type, sheets: keep }) : XLSX.read(input, { type });
+  const redName = names.find(isRawRedeemName);
   if (redName) {
     const redWb = XLSX.read(input, { type, sheets: [redName], sheetRows: 25 });
     if (redWb.Sheets && redWb.Sheets[redName]) {
@@ -4840,6 +4861,15 @@ function readWorkbookFast(input, type) {
       if (!wb.SheetNames.includes(redName)) wb.SheetNames.push(redName);
     }
   }
+  wb._allSheetNames = names;
+  wb._readSheetFull = sheetName => {
+    try {
+      const fullWb = XLSX.read(input, { type, sheets: [sheetName] });
+      return fullWb.Sheets?.[sheetName] || null;
+    } catch (_) {
+      return null;
+    }
+  };
   return wb;
 }
 
@@ -5235,52 +5265,97 @@ function parsePvWorkbook(wb, sourceInfo) {
   const KEC_DENOM_BASES = [["1D",17],["2D",25],["3D",33],["5D",41],["7D",49],["14D",57],["28D",65]];
   const hdrRow = kecRows[hdrRowIdx] || [];
   const subHdrRow = kecRows[hdrRowIdx + 1] || [];
-  let cStN1 = 8, cStN = 9, cRedN1 = 11, cRedN = 12, cRatio = 14, cStatus = 15;
+  const isSubN1 = s => {
+    const u = String(s || "").toUpperCase().replace(/\s+/g, " ").trim();
+    if (!u || u.includes("GR") || u.includes("MOM") || u.includes("%") || u.includes("RATIO")) return false;
+    return u === "N-1" || u === "N - 1" || u === "M-1" || u === "LM"
+      || u === "ST N-1" || u === "MTD N-1" || u === "REDEEM N-1" || u === "REEDEM N-1" || u === "SO N-1"
+      || /\bN\s*-\s*1\b/.test(u);
+  };
+  const isSubN = s => {
+    const u = String(s || "").toUpperCase().replace(/\s+/g, " ").trim();
+    if (!u || isSubN1(u) || u.includes("GR") || u.includes("MOM") || u.includes("%") || u.includes("RATIO")) return false;
+    return u === "N" || u === "MTD" || u === "ACTUAL"
+      || u === "ST N" || u === "MTD N" || u === "REDEEM N" || u === "REEDEM N" || u === "SO N"
+      || /\b(REDEEM|REEDEM|ST|MTD|SO)\s+N$/.test(u);
+  };
+  let cStN1 = 8, cStN = 9, cRedN1 = -1, cRedN = 12, cRatio = 14, cStatus = 15;
   let redBlockStart = -1;
   for (let c = 6; c < Math.min(20, hdrRow.length); c++) {
     const h = str(hdrRow[c]).toUpperCase();
     if (h.includes("ST ALL") || h === "ST") {
-      cStN1 = c; cStN = c + 1;
-      for (let s = c; s < Math.min(c + 4, subHdrRow.length); s++) {
+      let fStN1 = -1, fStN = -1;
+      for (let s = Math.max(6, c - 1); s < Math.min(c + 3, Math.max(hdrRow.length, subHdrRow.length)); s++) {
+        if (s > c && str(hdrRow[s])) break;
         const sh = str(subHdrRow[s]).toUpperCase();
-        if (sh === "N-1" || sh === "ST N-1" || sh === "MTD N-1") cStN1 = s;
-        else if (sh === "N" || sh === "ST N" || sh === "MTD N" || sh === "ACTUAL") cStN = s;
+        if (fStN1 < 0 && isSubN1(sh)) fStN1 = s;
+        else if (fStN < 0 && isSubN(sh)) fStN = s;
       }
+      if (fStN1 >= 0 && fStN >= 0 && fStN1 !== fStN) { cStN1 = fStN1; cStN = fStN; }
+      else { cStN1 = c; cStN = c + 1; }
     }
     if ((h.includes("REDEEM") || h.includes("REEDEM") || h.includes("SO ALL")) && !h.includes("/") && !h.includes("RATIO")) {
       redBlockStart = c;
-      cRedN1 = c; cRedN = c + 1;
-      for (let s = c; s < Math.min(c + 4, subHdrRow.length); s++) {
+      let fRedN1 = -1, fRedN = -1;
+      const scanStart = Math.max(cStN + 1, c - 2);
+      const scanEnd = Math.min(c + 4, Math.max(hdrRow.length, subHdrRow.length));
+      for (let s = scanStart; s < scanEnd; s++) {
+        if (s > c && str(hdrRow[s]) && !str(hdrRow[s]).toUpperCase().includes("REDEEM") && !str(hdrRow[s]).toUpperCase().includes("REEDEM")) break;
         const sh = str(subHdrRow[s]).toUpperCase();
-        if (sh === "N-1" || sh === "REDEEM N-1" || sh === "REEDEM N-1" || sh === "MTD N-1") cRedN1 = s;
-        else if (sh === "N" || sh === "REDEEM N" || sh === "REEDEM N" || sh === "MTD N" || sh === "ACTUAL") cRedN = s;
+        const hh = str(hdrRow[s]).toUpperCase();
+        if (fRedN1 < 0 && (isSubN1(sh) || (!sh && isSubN1(hh)))) fRedN1 = s;
+        else if (fRedN < 0 && (isSubN(sh) || (!sh && isSubN(hh)))) fRedN = s;
+      }
+      if (fRedN >= 0 && fRedN1 >= 0 && fRedN1 !== fRedN) {
+        cRedN1 = fRedN1; cRedN = fRedN;
+      } else if (fRedN >= 0) {
+        // Explicit N column found without a distinct N-1 column: NEVER duplicate N into N-1
+        cRedN = fRedN; cRedN1 = -1;
+      } else if (fRedN1 >= 0) {
+        cRedN1 = fRedN1;
+        cRedN = (fRedN1 + 1 < hdrRow.length && !str(subHdrRow[fRedN1 + 1]).toUpperCase().includes("GR")) ? fRedN1 + 1 : -1;
+      } else {
+        cRedN1 = c; cRedN = c + 1;
       }
     }
     if (h.includes("RECOMEND") || h.includes("RECOMMEND") || h.includes("STATUS")) {
       cStatus = c; cRatio = c - 1;
     }
   }
-  // Fallback: if no explicit REDEEM header found in hdrRow, look for 2nd N-1 / N pair in subHdrRow (cols 10..15)
+  // Fallback: if no explicit REDEEM header found in hdrRow, scan subHdrRow (cols 10..15) independently
   if (redBlockStart < 0) {
+    let fRedN1 = -1, fRedN = -1;
     for (let s = Math.max(cStN + 1, 10); s < Math.min(16, subHdrRow.length); s++) {
       const sh = str(subHdrRow[s]).toUpperCase();
-      if (sh === "N-1") {
-        cRedN1 = s;
-        if (str(subHdrRow[s + 1]).toUpperCase() === "N") cRedN = s + 1;
-        else if (str(subHdrRow[s + 2]).toUpperCase() === "N") cRedN = s + 2;
-        break;
-      }
+      if (fRedN1 < 0 && isSubN1(sh)) fRedN1 = s;
+      else if (fRedN < 0 && isSubN(sh)) fRedN = s;
     }
+    if (fRedN >= 0 && fRedN1 >= 0 && fRedN1 !== fRedN) { cRedN1 = fRedN1; cRedN = fRedN; }
+    else if (fRedN >= 0) { cRedN = fRedN; cRedN1 = -1; }
+    else if (fRedN1 >= 0) { cRedN1 = fRedN1; cRedN = fRedN1 + 1; }
+    else { cRedN1 = 11; cRedN = 12; }
   }
-  KEC_DENOM_BASES.forEach(pair => {
-    const dk = pair[0];
+  if (cRedN1 === cRedN) cRedN1 = -1;
+
+  const KEC_DENOM_COLS = KEC_DENOM_BASES.map(([dk, defBase]) => {
+    let base = defBase;
     for (let c = 16; c < hdrRow.length; c++) {
       const h = str(hdrRow[c]).toUpperCase();
       if (h === dk || h.includes(` ${dk}`) || h.endsWith(dk)) {
         const subC = str(subHdrRow[c]).toUpperCase();
-        if (subC === "N-1" || subC === "ST N-1" || !subC) { pair[1] = c; break; }
+        if (isSubN1(subC) || !subC) { base = c; break; }
       }
     }
+    let dRedN1 = base + 3, dRedN = base + 4;
+    let fDN1 = -1, fDN = -1;
+    for (let s = base + 2; s < Math.min(base + 7, subHdrRow.length); s++) {
+      const sh = str(subHdrRow[s]).toUpperCase();
+      if (fDN1 < 0 && isSubN1(sh)) fDN1 = s;
+      else if (fDN < 0 && isSubN(sh)) fDN = s;
+    }
+    if (fDN >= 0 && fDN1 >= 0 && fDN1 !== fDN) { dRedN1 = fDN1; dRedN = fDN; }
+    else if (fDN >= 0 && fDN1 < 0) { dRedN1 = -1; dRedN = fDN; }
+    return { dk, base, dRedN1, dRedN };
   });
 
   // Also capture Cluster summary row totals from ST to Reedem as cross-check
@@ -5288,11 +5363,15 @@ function parsePvWorkbook(wb, sourceInfo) {
   for (let i = Math.max(0, hdrRowIdx); i < Math.min(12, kecRows.length); i++) {
     const r = kecRows[i] || [];
     if (str(r[2]).toUpperCase().includes("CLUSTER")) {
-      clusterRedN1 = Math.round(num(r[cRedN1]));
-      clusterRedN = Math.round(num(r[cRedN]));
+      clusterRedN1 = (cRedN1 >= 0 && cRedN1 !== cRedN) ? Math.round(num(r[cRedN1])) : 0;
+      clusterRedN = cRedN >= 0 ? Math.round(num(r[cRedN])) : 0;
       if (clusterRedN === 0) {
-        const clDenRedN = KEC_DENOM_BASES.reduce((a, [, base]) => a + Math.round(num(r[base + 4])), 0);
+        const clDenRedN = KEC_DENOM_COLS.reduce((a, dc) => a + (dc.dRedN >= 0 ? Math.round(num(r[dc.dRedN])) : 0), 0);
         if (clDenRedN > 0) clusterRedN = clDenRedN;
+      }
+      if (clusterRedN1 === 0) {
+        const clDenRedN1 = KEC_DENOM_COLS.reduce((a, dc) => a + (dc.dRedN1 >= 0 && dc.dRedN1 !== dc.dRedN ? Math.round(num(r[dc.dRedN1])) : 0), 0);
+        if (clDenRedN1 > 0) clusterRedN1 = clDenRedN1;
       }
       break;
     }
@@ -5320,14 +5399,16 @@ function parsePvWorkbook(wb, sourceInfo) {
     }
     const dMap = {};
     let denomRedN1 = 0, denomRedN = 0;
-    KEC_DENOM_BASES.forEach(([dk, base]) => {
-      const dn1 = Math.round(num(r[base + 3])), dn = Math.round(num(r[base + 4]));
+    KEC_DENOM_COLS.forEach(({ dk, base, dRedN1, dRedN }) => {
+      const dn1 = (dRedN1 >= 0 && dRedN1 !== dRedN) ? Math.round(num(r[dRedN1])) : 0;
+      const dn = dRedN >= 0 ? Math.round(num(r[dRedN])) : 0;
       denomRedN1 += dn1; denomRedN += dn;
       dMap[dk] = [Math.round(num(r[base])), Math.round(num(r[base+1])), dn1, dn];
     });
     const rowStN1 = Math.round(num(r[cStN1])), rowStN = Math.round(num(r[cStN]));
-    let rowRedN1 = Math.round(num(r[cRedN1])), rowRedN = Math.round(num(r[cRedN]));
-    // Jika ALL DENOM Redeem N di sheet = 0 tetapi breakdown 1D..28D terisi, rollup otomatis dari 7 denom
+    let rowRedN1 = (cRedN1 >= 0 && cRedN1 !== cRedN) ? Math.round(num(r[cRedN1])) : 0;
+    let rowRedN = cRedN >= 0 ? Math.round(num(r[cRedN])) : 0;
+    // Jika ALL DENOM Redeem di sheet = 0 tetapi breakdown 1D..28D terisi, rollup otomatis dari 7 denom
     if (rowRedN === 0 && denomRedN > 0) rowRedN = denomRedN;
     if (rowRedN1 === 0 && denomRedN1 > 0) rowRedN1 = denomRedN1;
     const rawRatio = +num(r[cRatio]).toFixed(2);
@@ -5340,29 +5421,323 @@ function parsePvWorkbook(wb, sourceInfo) {
   }
   flushBlock();
 
-  // 6. raw reedem pivot (first 20 rows only — auto-detect pivot columns with fallback 22/23/24)
-  const redPivotRows = getRowsAny(["raw reedem", "RAW REDEEM"], 20);
+  // 6. raw reedem pivot (first 25 rows) + lazy full-row scan for flagging "N-1" (and "N" fallback)
+  const allKnownSheets = [...new Set([...(wb._allSheetNames || []), ...sheetNames])];
+  const rawRedSheetName = allKnownSheets.find(n => {
+    const u = n.trim().toUpperCase();
+    return u === "RAW REEDEM" || u === "RAW REDEEM" || (u.includes("RAW") && (u.includes("REEDEM") || u.includes("REDEEM")));
+  }) || allKnownSheets.find(n => {
+    const u = n.trim().toUpperCase();
+    return u !== kecSheetName.trim().toUpperCase() && (u.includes("REEDEM") || u.includes("REDEEM")) && !u.includes("ST ");
+  }) || null;
+
+  const redPivotRows = rawRedSheetName ? getRowsAny([rawRedSheetName], 25) : getRowsAny(["raw reedem", "RAW REDEEM"], 25);
   const redeemPivot = [];
   let redTotN = 0, redTotN1 = 0;
-  let pLblCol = 22, pNCol = 23, pN1Col = 24, pStartRow = 4;
-  for (let i = 0; i < Math.min(10, redPivotRows.length); i++) {
+  let pLblCol = 22, pNCol = 23, pN1Col = 24, pStartRow = 4, pFound = false;
+  for (let i = 0; i < Math.min(15, redPivotRows.length); i++) {
     const r = redPivotRows[i] || [];
-    for (let c = 14; c < r.length - 1; c++) {
+    let fPN = -1, fPN1 = -1;
+    for (let c = 8; c < r.length; c++) {
       const h = str(r[c]).toUpperCase();
-      const hNext = str(r[c + 1]).toUpperCase();
-      if (h === "N" && hNext === "N-1") { pLblCol = c - 1; pNCol = c; pN1Col = c + 1; pStartRow = i + 1; break; }
-      if (h === "N-1" && hNext === "N") { pLblCol = c - 1; pN1Col = c; pNCol = c + 1; pStartRow = i + 1; break; }
+      if (!h) continue;
+      if (fPN1 < 0 && (h === "N-1" || h === "N - 1" || h === "REDEEM N-1" || h === "REEDEM N-1")) fPN1 = c;
+      else if (fPN < 0 && (h === "N" || h === "REDEEM N" || h === "REEDEM N")) fPN = c;
+    }
+    if (fPN >= 0 && fPN1 >= 0 && fPN !== fPN1) {
+      pNCol = fPN; pN1Col = fPN1;
+      const minCol = Math.min(fPN, fPN1);
+      pLblCol = Math.max(0, minCol - 1);
+      pStartRow = i + 1;
+      pFound = true;
+      break;
     }
   }
+  let pGrandN = 0, pGrandN1 = 0;
   for (let i = pStartRow; i < redPivotRows.length; i++) {
     const r = redPivotRows[i];
     if (!r) continue;
     const lbl = str(r[pLblCol]);
-    if (!lbl || lbl.toUpperCase().startsWith("GRAND") || lbl.toUpperCase().startsWith("TOTAL") || lbl.toUpperCase().includes("LABEL")) continue;
+    const lblUp = lbl.toUpperCase();
     const rn = Math.round(num(r[pNCol])), rn1 = Math.round(num(r[pN1Col]));
+    if (lblUp.startsWith("GRAND") || lblUp === "TOTAL") {
+      if (rn > 0) pGrandN = rn;
+      if (rn1 > 0) pGrandN1 = rn1;
+      continue;
+    }
+    if (!lbl || lblUp.includes("LABEL") || lblUp.includes("ROW")) continue;
     if (rn > 0 || rn1 > 0) {
       redeemPivot.push({ val: lbl, n: rn, n1: rn1 });
       redTotN += rn; redTotN1 += rn1;
+    }
+  }
+  if (redTotN === 0 && pGrandN > 0) redTotN = pGrandN;
+  if (redTotN1 === 0 && pGrandN1 > 0) redTotN1 = pGrandN1;
+
+  // Lazy full-row scan of raw reedem for flagging "N-1" (triggered whenever ST to Reedem has no per-kecamatan N-1)
+  const extractValDenom = v => {
+    const s = String(v || "").toUpperCase();
+    const m1 = s.match(/\b(1D|2D|3D|5D|7D|14D|28D)\b/);
+    if (m1) return m1[1];
+    const m2 = s.match(/\b(1|2|3|5|7|14|28)\s*(?:HARI|HR|DAY|DAYS|D)\b/);
+    return m2 ? `${m2[1]}D` : "";
+  };
+  const extractDayNum = v => {
+    if (v === null || v === undefined || v === "") return 0;
+    if (typeof v === "number") {
+      if (v >= 1 && v <= 31 && Math.floor(v) === v) return v;
+      if (v > 35000 && v < 65000) {
+        const dt = new Date(Math.round((v - 25569) * 86400 * 1000));
+        return dt.getUTCDate();
+      }
+      return 0;
+    }
+    const s = String(v).trim();
+    if (/^\d{1,2}$/.test(s)) { const d = +s; return d >= 1 && d <= 31 ? d : 0; }
+    const iso = s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
+    if (iso) { const d = +iso[3]; return d >= 1 && d <= 31 ? d : 0; }
+    const dmy = s.match(/^(\d{1,2})[-\/\s]([A-Za-z]{3,}|\d{1,2})[-\/\s](\d{2,4})/);
+    if (dmy) { const d = +dmy[1]; return d >= 1 && d <= 31 ? d : 0; }
+    return 0;
+  };
+  const normKecKey = s => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const isFlagN1Val = v => {
+    const u = String(v || "").toUpperCase().replace(/\s+/g, " ").trim();
+    return u === "N-1" || u === "N - 1" || u === "REDEEM N-1" || u === "REEDEM N-1" || u === "M-1" || u === "LM" || u === "MTD N-1" || u === "BULAN LALU";
+  };
+  const isFlagNVal = v => {
+    const u = String(v || "").toUpperCase().replace(/\s+/g, " ").trim();
+    return u === "N" || u === "REDEEM N" || u === "REEDEM N" || u === "M" || u === "MTD N" || u === "BULAN INI";
+  };
+
+  let rawRedeemN1Total = 0;
+  const rawRedeemN1ByDenom = {};
+  const rawRedeemN1ByTap = {};
+  let rawRedeemN1Source = "";
+
+  const sumKecRedN1Init = kecList.reduce((a, k) => a + (k.redN1 || 0), 0);
+  const sumKecRedNInit = kecList.reduce((a, k) => a + (k.red || 0), 0);
+  if (sumKecRedN1Init > 0) {
+    rawRedeemN1Source = kecSheetName;
+  } else if (rawRedSheetName) {
+    const fullSh = wb._readSheetFull ? (wb._readSheetFull(rawRedSheetName) || wb.Sheets[rawRedSheetName]) : wb.Sheets[rawRedSheetName];
+    if (fullSh) {
+      const fullRows = XLSX.utils.sheet_to_json(fullSh, { header: 1, raw: true, defval: "" });
+      if (fullRows.length > 1) {
+        const maxScanCol = pFound && pLblCol >= 8 ? pLblCol : Math.min(26, Math.max(...fullRows.slice(0, 6).map(r => (r || []).length), 0));
+        let rawHdrIdx = 0;
+        let bestHdrScore = -1;
+        for (let r = 0; r < Math.min(5, fullRows.length); r++) {
+          const row = fullRows[r] || [];
+          let score = 0;
+          for (let c = 0; c < Math.min(maxScanCol, row.length); c++) {
+            const h = str(row[c]).toUpperCase();
+            if (/(FLAG|PERIODE|BULAN|MONTH|REDEEM|REEDEM|KECAMATAN|KEC|TAP|VALIDITY|DENOM|QTY|TRX|DAY|HARI|TGL|TANGGAL|DATE|OUTLET|SERIAL|MSISDN)/.test(h)) score++;
+          }
+          if (score > bestHdrScore) { bestHdrScore = score; rawHdrIdx = r; }
+        }
+        const rHdr = (fullRows[rawHdrIdx] || []).slice(0, maxScanCol).map(x => str(x).toUpperCase());
+        const dataLen = fullRows.length - (rawHdrIdx + 1);
+        const sampleRows = [];
+        const addSampleRange = (start, count) => {
+          const from = Math.max(rawHdrIdx + 1, start);
+          const to = Math.min(fullRows.length, from + count);
+          for (let i = from; i < to; i++) if (fullRows[i]) sampleRows.push(fullRows[i]);
+        };
+        addSampleRange(rawHdrIdx + 1, 200);
+        if (dataLen > 400) addSampleRange(rawHdrIdx + 1 + Math.floor(dataLen / 2) - 100, 200);
+        if (dataLen > 200) addSampleRange(fullRows.length - 200, 200);
+
+        // Detect flagging column (contains "N-1" and/or "N")
+        let iFlag = -1, bestFlagScore = 0;
+        for (let c = 0; c < maxScanCol; c++) {
+          let n1Hits = 0, nHits = 0;
+          for (let s = 0; s < sampleRows.length; s++) {
+            const v = sampleRows[s][c];
+            if (isFlagN1Val(v)) n1Hits++;
+            else if (isFlagNVal(v)) nHits++;
+          }
+          if (n1Hits === 0 && nHits === 0) continue;
+          const h = rHdr[c] || "";
+          const hdrBoost = /(FLAG|REEDEM|REDEEM|PERIODE|BULAN|MONTH|KET|STATUS)/.test(h) ? 1.5 : 1;
+          const sc = (n1Hits * 3 + nHits) * hdrBoost;
+          if (sc > bestFlagScore) { bestFlagScore = sc; iFlag = c; }
+        }
+
+        // Detect Day, Qty, Kecamatan, TAP, Validity/Denom columns
+        let iDay = -1, iQty = -1, iKec = -1, iTap = -1, iVal = -1;
+        for (let c = 0; c < rHdr.length; c++) {
+          if (c === iFlag) continue;
+          const h = rHdr[c];
+          if (!h) continue;
+          if (iDay < 0 && /(^DAY$|^HARI$|\bDAY\b|\bHARI\b|\bTGL\b|TANGGAL|DATE)/.test(h) && !h.includes("UPDATE")) iDay = c;
+          if (iQty < 0 && /(^QTY$|^TRX$|^COUNT$|^JUMLAH$|^TOTAL$|\bQTY\b|\bTRX\b|\bPCS\b|\bVOL\b)/.test(h) && !/(PRICE|HARGA|OMSET|REV|AMOUNT|NOMINAL|RP|SN|SERIAL|ID|OUTLET)/.test(h)) iQty = c;
+          if (iKec < 0 && /(KECAMATAN|^KEC$|SUB.?DISTRICT|DISTRICT)/.test(h)) iKec = c;
+          if (iTap < 0 && /(^TAP$|\bTAP\b|BRANCH)/.test(h) && !h.includes("TOTAL")) iTap = c;
+          if (iVal < 0 && /(VALIDITY|DENOM|MASA.?AKTIF|PAKET|VOUCHER|ITEM|PRODUCT|SKU|NAMA)/.test(h)) iVal = c;
+        }
+        // Validate iQty is actually small numeric quantities (not Outlet ID / MSISDN)
+        if (iQty >= 0) {
+          let validQty = 0, badQty = 0;
+          for (let s = 0; s < Math.min(80, sampleRows.length); s++) {
+            const v = sampleRows[s][iQty];
+            if (v === "" || v === null || v === undefined) continue;
+            const n = num(v);
+            if (n > 0 && n < 1000000) validQty++; else badQty++;
+          }
+          if (validQty === 0 || badQty > validQty) iQty = -1;
+        }
+        // Fallback Validity/Denom column detection from sample values
+        if (iVal < 0) {
+          let bestValHits = 0;
+          for (let c = 0; c < maxScanCol; c++) {
+            if (c === iFlag || c === iDay || c === iQty || c === iKec || c === iTap) continue;
+            let hits = 0;
+            for (let s = 0; s < Math.min(120, sampleRows.length); s++) {
+              if (extractValDenom(sampleRows[s][c])) hits++;
+            }
+            if (hits > bestValHits && hits >= 5) { bestValHits = hits; iVal = c; }
+          }
+        }
+        // Fallback Kecamatan column detection by matching known kecList names
+        const kecLookup = {};
+        kecList.forEach(k => { kecLookup[normKecKey(k.kec)] = k; });
+        if (iKec < 0 && Object.keys(kecLookup).length) {
+          let bestKecHits = 0;
+          for (let c = 0; c < maxScanCol; c++) {
+            if (c === iFlag || c === iDay || c === iQty || c === iVal || c === iTap) continue;
+            let hits = 0;
+            for (let s = 0; s < Math.min(120, sampleRows.length); s++) {
+              if (kecLookup[normKecKey(sampleRows[s][c])]) hits++;
+            }
+            if (hits > bestKecHits && hits >= 3) { bestKecHits = hits; iKec = c; }
+          }
+        }
+
+        if (iFlag >= 0) {
+          const mkAcc = () => ({ total: 0, byDenom: {}, byKec: {}, byTap: {} });
+          const accN1All = mkAcc(), accN1Cut = mkAcc();
+          const accNAll = mkAcc();
+          let maxDayN1 = 0, maxDayN = 0;
+          const addToAcc = (acc, qty, dk, kecKey, tapKey) => {
+            acc.total += qty;
+            if (dk) acc.byDenom[dk] = (acc.byDenom[dk] || 0) + qty;
+            if (kecKey) {
+              if (!acc.byKec[kecKey]) acc.byKec[kecKey] = { all: 0, byDenom: {} };
+              acc.byKec[kecKey].all += qty;
+              if (dk) acc.byKec[kecKey].byDenom[dk] = (acc.byKec[kecKey].byDenom[dk] || 0) + qty;
+            }
+            if (tapKey) {
+              if (!acc.byTap[tapKey]) acc.byTap[tapKey] = { all: 0, byDenom: {} };
+              acc.byTap[tapKey].all += qty;
+              if (dk) acc.byTap[tapKey].byDenom[dk] = (acc.byTap[tapKey].byDenom[dk] || 0) + qty;
+            }
+          };
+
+          for (let i = rawHdrIdx + 1; i < fullRows.length; i++) {
+            const r = fullRows[i];
+            if (!r) continue;
+            const fv = r[iFlag];
+            const isN1 = isFlagN1Val(fv);
+            const isN = !isN1 && sumKecRedNInit === 0 && isFlagNVal(fv);
+            if (!isN1 && !isN) continue;
+            const qty = iQty >= 0 ? (num(r[iQty]) || 1) : 1;
+            const dk = iVal >= 0 ? extractValDenom(r[iVal]) : "";
+            const kecKey = iKec >= 0 ? normKecKey(r[iKec]) : "";
+            let tapKey = iTap >= 0 ? normalizeTap(r[iTap]) : "";
+            if (!tapKey && kecKey && kecLookup[kecKey]) tapKey = kecLookup[kecKey].tap;
+            const day = iDay >= 0 ? extractDayNum(r[iDay]) : 0;
+
+            if (isN1) {
+              if (day > maxDayN1) maxDayN1 = day;
+              addToAcc(accN1All, qty, dk, kecKey, tapKey);
+              if (updRed > 0 && day >= 1 && day <= updRed) {
+                addToAcc(accN1Cut, qty, dk, kecKey, tapKey);
+              }
+            } else if (isN) {
+              if (day > maxDayN) maxDayN = day;
+              addToAcc(accNAll, qty, dk, kecKey, tapKey);
+            }
+          }
+
+          let chosenN1 = accN1All;
+          if (updRed > 0 && accN1Cut.total > 0 && maxDayN1 > updRed) {
+            if (!(redTotN1 > 0 && Math.abs(accN1All.total - redTotN1) < Math.abs(accN1Cut.total - redTotN1))) {
+              chosenN1 = accN1Cut;
+            }
+          }
+
+          if (chosenN1.total > 0) {
+            rawRedeemN1Total = Math.round(chosenN1.total);
+            Object.entries(chosenN1.byDenom).forEach(([dk, v]) => { rawRedeemN1ByDenom[dk] = Math.round(v); });
+            Object.entries(chosenN1.byTap).forEach(([tp, obj]) => {
+              const bd = {};
+              Object.entries(obj.byDenom).forEach(([dk, v]) => { bd[dk] = Math.round(v); });
+              rawRedeemN1ByTap[tp] = { all: Math.round(obj.all), byDenom: bd };
+            });
+            rawRedeemN1Source = `${rawRedSheetName} (flag N-1)`;
+
+            // Backfill per-kecamatan Redeem N-1 and per-denom Redeem N-1
+            kecList.forEach(k => {
+              const rec = chosenN1.byKec[normKecKey(k.kec)];
+              if (rec) {
+                if (k.redN1 === 0) k.redN1 = Math.round(rec.all);
+                ["1D","2D","3D","5D","7D","14D","28D"].forEach(dk => {
+                  if (k.d[dk] && (k.d[dk][2] || 0) === 0 && rec.byDenom[dk] > 0) {
+                    k.d[dk][2] = Math.round(rec.byDenom[dk]);
+                  }
+                });
+              }
+            });
+          }
+
+          // Backfill N as well only if ST to Reedem had zero Redeem N across all kecamatans
+          if (sumKecRedNInit === 0 && accNAll.total > 0) {
+            kecList.forEach(k => {
+              const rec = accNAll.byKec[normKecKey(k.kec)];
+              if (rec) {
+                if (k.red === 0) k.red = Math.round(rec.all);
+                ["1D","2D","3D","5D","7D","14D","28D"].forEach(dk => {
+                  if (k.d[dk] && (k.d[dk][3] || 0) === 0 && rec.byDenom[dk] > 0) {
+                    k.d[dk][3] = Math.round(rec.byDenom[dk]);
+                  }
+                });
+                if (k.red > 0 && k.ratio === 0) k.ratio = +(k.st / k.red).toFixed(2);
+              }
+            });
+            if (clusterRedN === 0) clusterRedN = Math.round(accNAll.total);
+            if (redTotN === 0) redTotN = Math.round(accNAll.total);
+          }
+        }
+      }
+    }
+  }
+
+  // Enrich pivot & clusterRedN1 cross-check so N-1 is never lost or duplicated from N
+  if (redTotN1 === 0 && rawRedeemN1Total > 0) redTotN1 = rawRedeemN1Total;
+  if (redeemPivot.length > 0 && rawRedeemN1Total > 0) {
+    redeemPivot.forEach(p => {
+      if ((p.n1 || 0) === 0) {
+        const dk = extractValDenom(p.val);
+        if (dk && rawRedeemN1ByDenom[dk] > 0) p.n1 = rawRedeemN1ByDenom[dk];
+      }
+    });
+  } else if (redeemPivot.length === 0 && (rawRedeemN1Total > 0 || clusterRedN > 0 || kecList.some(k => k.red > 0))) {
+    ["1D","2D","3D","5D","7D","14D","28D"].forEach(dk => {
+      const dn = kecList.reduce((a, k) => a + (k.d?.[dk]?.[3] || 0), 0);
+      const dn1 = kecList.reduce((a, k) => a + (k.d?.[dk]?.[2] || 0), 0) || (rawRedeemN1ByDenom[dk] || 0);
+      if (dn > 0 || dn1 > 0) redeemPivot.push({ val: dk, n: dn, n1: dn1 });
+    });
+    if (redTotN === 0) redTotN = clusterRedN || kecList.reduce((a, k) => a + (k.red || 0), 0);
+    if (redTotN1 === 0) redTotN1 = rawRedeemN1Total || kecList.reduce((a, k) => a + (k.redN1 || 0), 0);
+  }
+  if (clusterRedN1 === 0 || clusterRedN1 === clusterRedN) {
+    const sumKecN1After = kecList.reduce((a, k) => a + (k.redN1 || 0), 0);
+    if (rawRedeemN1Total > 0) clusterRedN1 = rawRedeemN1Total;
+    else if (sumKecN1After > 0 && sumKecN1After !== clusterRedN) clusterRedN1 = sumKecN1After;
+    else if (redTotN1 > 0 && redTotN1 !== clusterRedN) {
+      clusterRedN1 = redTotN1;
+      if (!rawRedeemN1Source) rawRedeemN1Source = "pivot raw reedem";
     }
   }
 
@@ -5452,12 +5827,16 @@ function parsePvWorkbook(wb, sourceInfo) {
       startDay, endDay, week: weekLbl,
       planDist: endDay + 1,
       pjpStockDay,
-      pvParserRev: 3,
+      pvParserRev: 4,
       kecSheetName,
       updateStDay: updSt,
       updateRedeemDay: updRed,
       clusterRedN,
       clusterRedN1,
+      rawRedeemN1Total,
+      rawRedeemN1ByDenom,
+      rawRedeemN1ByTap,
+      rawRedeemN1Source,
       sourceFile: sourceInfo.fileName,
       lastUpdated: sourceInfo.lastUpdated,
       clusterTgt: clusterMeta.tgt || sfList.reduce((a, r) => a + r.tgt, 0),
