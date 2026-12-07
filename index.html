@@ -434,9 +434,8 @@
    ============================================================================ */
 const DRIVE_FOLDER_ID = "1nE9FB3VIGKuNMwGh5D0QVKHfMbEejxqS";
 const DRIVE_FOLDER_URL = "https://drive.google.com/drive/u/0/folders/1nE9FB3VIGKuNMwGh5D0QVKHfMbEejxqS";
-// Untuk auto-sync harian otomatis bagi SEMUA user tanpa input manual di browser masing-masing,
-// tempel URL Web App Google Apps Script (/exec) dari Code.gs v4 atau "/api/drive-sync" di bawah ini:
-const DEFAULT_DRIVE_ENDPOINT = "";
+// URL Web App Google Apps Script (/exec) untuk auto-sync live otomatis bagi SEMUA user/tim:
+const DEFAULT_DRIVE_ENDPOINT = "https://script.google.com/macros/s/AKfycbycBTjykSFsCso3qr1urjVQ6Gx8TIBqWErLREDrBpc86DppSuHK3orFVYP4zNjMkMhm/exec";
 const DEFAULT_DAILY_SYNC_TIME = "08:00";
 
 const PV_DENOMS = ["ALL", "1D", "2D", "3D", "5D", "7D", "14D", "28D"];
@@ -5050,6 +5049,12 @@ async function loadPublishedStaticData(force = false, onlyMode = null) {
         lastUpdated: entry.syncedAt || manifest.syncedAt || ""
       };
       const vKey = `static_${entry.hash || entry.syncedAt || ""}`;
+      const liveTs = Date.parse(localStorage.getItem(`sales_plan_last_sync_${m}`) || "") || 0;
+      const pubTs = Date.parse(entry.syncedAt || manifest.syncedAt || "") || 0;
+      if (!force && liveTs > pubTs && VERSION_KEYS[m] && !VERSION_KEYS[m].startsWith("static_")) {
+        loadedAny = true;
+        continue;
+      }
       if (!force && VERSION_KEYS[m] === vKey && DATASETS[m]?.meta?.lastUpdated) {
         loadedAny = true;
         continue;
