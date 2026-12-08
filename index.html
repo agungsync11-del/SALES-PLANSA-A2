@@ -852,7 +852,15 @@ let META = {
   lastUpdated: "",
   clusterAct: 2065,
   clusterTgt: 26171,
+  clusterN1: 707,
+  clusterTgtSimp: 17804,
+  clusterActSimp: 1271,
+  clusterN1Simp: 703,
+  clusterTgtByu: 8551,
+  clusterActByu: 1029,
+  clusterN1Byu: 239,
   clusterH1: 1158,
+  saParserRev: 2,
   remainingDays: 27,
   soSummary: {
     maxDay: 2,
@@ -1148,9 +1156,9 @@ const escHtml = s => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").
 const escJs = s => String(s ?? "").replace(/\\/g,"\\\\").replace(/'/g,"\\'");
 
 function getBrandMetrics(row) {
-  if (state.brand === "SIMP") return { tgt: row.tgtSimp, act: row.actSimp, co: row.coSimp, oa: row.oaSimp };
-  if (state.brand === "BYU")  return { tgt: row.tgtByu,  act: row.actByu,  co: row.coByu,  oa: row.oaByu };
-  return { tgt: row.tgtAll, act: row.actAll, co: row.coAll, oa: row.oa };
+  if (state.brand === "SIMP") return { tgt: row.tgtSimp, act: row.actSimp, n1: row.n1Simp || 0, co: row.coSimp, oa: row.oaSimp, oaN1: row.oaN1Simp || 0 };
+  if (state.brand === "BYU")  return { tgt: row.tgtByu,  act: row.actByu,  n1: row.n1Byu || 0,  co: row.coByu,  oa: row.oaByu,  oaN1: row.oaN1Byu || 0 };
+  return { tgt: row.tgtAll, act: row.actAll, n1: row.n1All || 0, co: row.coAll, oa: row.oa, oaN1: row.oaN1 || 0 };
 }
 
 function getStockStatus(row) {
@@ -1640,16 +1648,17 @@ async function initChrome() {
 
   for (const m of ["SA", "PV", "MF"]) {
     const cached = await loadDatasetFromCache(m);
+    const validSaCache = m !== "SA" || ((cached?.dataset?.meta?.saParserRev || 0) >= 2);
     const validPvCache = m !== "PV" || (cached?.dataset?.kecList && cached.dataset.kecList.length > 0 && (cached?.dataset?.meta?.pvParserRev || 0) >= 4);
     const validMfCache = m !== "MF" || (cached?.dataset?.sfs && cached.dataset.sfs.length > 0 && (cached?.dataset?.meta?.mfParserRev || 0) >= 1);
     const hasRows = m === "MF" ? (cached?.dataset?.sfs?.length > 0) : (cached?.dataset?.sfList?.length > 0);
-    if (cached && cached.dataset && hasRows && validPvCache && validMfCache) {
+    if (cached && cached.dataset && hasRows && validSaCache && validPvCache && validMfCache) {
       DATASETS[m] = cached.dataset;
       VERSION_KEYS[m] = cached.versionKey || "";
       if (m === "PV") PV_DATA = cached.dataset;
       if (m === "MF") MF_DATA = cached.dataset;
-    } else if (m === "PV" && cached) {
-      localStorage.removeItem("sales_plan_last_date_PV");
+    } else if ((m === "PV" || m === "SA") && cached) {
+      localStorage.removeItem(`sales_plan_last_date_${m}`);
     }
   }
 
@@ -1834,18 +1843,34 @@ function renderOverview() {
 
   let tgt = sfFiltered.reduce((a, r) => a + getBrandMetrics(r).tgt, 0);
   let act = sfFiltered.reduce((a, r) => a + getBrandMetrics(r).act, 0);
+  let n1  = sfFiltered.reduce((a, r) => a + getBrandMetrics(r).n1, 0);
   let extraNote = "";
   if (state.tap === "ALL" && state.brand === "ALL" && META.clusterTgt > 0) {
     act = META.clusterAct;
     tgt = META.clusterTgt;
+    if ((META.clusterN1 || 0) > 0) n1 = META.clusterN1;
     extraNote = `${retailSF.length} SF + ${dsSF.length} DS (Total Cluster)`;
+  } else if (state.tap === "ALL" && state.brand === "SIMP" && (META.clusterTgtSimp || 0) > 0) {
+    act = META.clusterActSimp || act;
+    tgt = META.clusterTgtSimp;
+    if ((META.clusterN1Simp || 0) > 0) n1 = META.clusterN1Simp;
+    extraNote = `${retailSF.length} SF + ${dsSF.length} DS (Cluster SIMPATI)`;
+  } else if (state.tap === "ALL" && state.brand === "BYU" && (META.clusterTgtByu || 0) > 0) {
+    act = META.clusterActByu || act;
+    tgt = META.clusterTgtByu;
+    if ((META.clusterN1Byu || 0) > 0) n1 = META.clusterN1Byu;
+    extraNote = `${retailSF.length} SF + ${dsSF.length} DS (Cluster BYU)`;
   } else {
     extraNote = `${retailSF.length} SF Retail + ${dsSF.length} Direct Sales`;
   }
 
   const ach = tgt > 0 ? (act / tgt) * 100 : 0;
+  const momDiff = Math.round(act - n1);
+  const momGr = n1 > 0 ? ((act / n1 - 1) * 100) : (act > 0 ? 100 : 0);
   const pjpTotal = retailSF.reduce((a, r) => a + r.pjp, 0);
   const oaTotal  = retailSF.reduce((a, r) => a + getBrandMetrics(r).oa, 0);
+  const oaN1Total = retailSF.reduce((a, r) => a + getBrandMetrics(r).oaN1, 0);
+  const oaMomGr  = oaN1Total > 0 ? ((oaTotal / oaN1Total - 1) * 100) : (oaTotal > 0 ? 100 : 0);
   const oaRatio  = pjpTotal > 0 ? (oaTotal / pjpTotal) * 100 : 0;
 
   const kecFiltered = KEC_DATA.filter(k => state.tap === "ALL" || k.tap === state.tap);
@@ -1900,13 +1925,15 @@ function renderOverview() {
     const rSF = rows.filter(r => r.role === "SF");
     const tTgt = rows.reduce((a, r) => a + getBrandMetrics(r).tgt, 0);
     const tAct = rows.reduce((a, r) => a + getBrandMetrics(r).act, 0);
+    const tN1  = rows.reduce((a, r) => a + getBrandMetrics(r).n1, 0);
     const tPjp = rSF.reduce((a, r) => a + r.pjp, 0);
     const tOa  = rSF.reduce((a, r) => a + getBrandMetrics(r).oa, 0);
     const kRows = KEC_DATA.filter(k => k.tap === t);
     const issues = kRows.filter(k => k.status !== "AMAN").length;
     const revObj = TAP_NOTA_REV[t] || { leader:"-", omset:0 };
     return {
-      tap: t, leader: revObj.leader || "-", tgt: tTgt, act: tAct,
+      tap: t, leader: revObj.leader || "-", tgt: tTgt, act: tAct, n1: tN1,
+      momGr: tN1 > 0 ? ((tAct / tN1 - 1) * 100) : (tAct > 0 ? 100 : 0),
       ach: tTgt > 0 ? (tAct / tTgt) * 100 : 0,
       pjp: tPjp, oa: tOa, oaPct: tPjp > 0 ? (tOa / tPjp) * 100 : 0,
       omset: revObj.omset || 0, issues
@@ -1984,6 +2011,7 @@ function renderOverview() {
         <div class="flex flex-wrap items-baseline gap-2.5">
           <span class="text-2xl sm:text-3xl font-bold tabular-nums tracking-tight">${fmt(act)}</span>
           <span class="text-sm text-[var(--muted-foreground)] tabular-nums">/ ${fmt(tgt)} pcs target MTD</span>
+          <span class="text-xs font-semibold px-2 py-0.5 rounded-md tabular-nums ${momGr >= 0 ? "badge-ok" : "badge-err"}">MoM ${fmtPct(momGr, true)} (N-1: ${fmt(n1)})</span>
         </div>
         <div class="w-full max-w-md h-2 rounded-full bg-[var(--secondary)] overflow-hidden">
           <div class="h-full rounded-full bg-[var(--primary)] transition-all" style="width:${Math.min(100, ach)}%"></div>
@@ -1995,12 +2023,13 @@ function renderOverview() {
           <div class="text-lg font-bold tabular-nums text-[var(--primary)] mt-0.5">${fmtPct(ach)}</div>
         </div>
         <div>
-          <div class="text-[var(--muted-foreground)]">Outlet Active</div>
-          <div class="text-lg font-bold tabular-nums mt-0.5">${fmtPct(oaRatio)}</div>
+          <div class="text-[var(--muted-foreground)]">Growth MoM</div>
+          <div class="text-lg font-bold tabular-nums mt-0.5 ${momGr >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${fmtPct(momGr, true)}</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] tabular-nums">N-1: ${fmt(n1)} pcs</div>
         </div>
         <div>
-          <div class="text-[var(--muted-foreground)]">Run-Rate / Hari</div>
-          <div class="text-lg font-bold tabular-nums text-[var(--success)] mt-0.5">${fmt(lastDayQty)}</div>
+          <div class="text-[var(--muted-foreground)]">Outlet Active</div>
+          <div class="text-lg font-bold tabular-nums mt-0.5">${fmtPct(oaRatio)}</div>
         </div>
         <div>
           <div class="text-[var(--muted-foreground)]">Butuh / Hari (${META.remainingDays}h)</div>
@@ -2046,7 +2075,10 @@ function renderOverview() {
     <!-- 5 Executive KPI Cards -->
     <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-1.5">
-        <div class="text-xs text-[var(--muted-foreground)]">Actual MTD (${state.brand})</div>
+        <div class="flex items-center justify-between gap-1 text-xs text-[var(--muted-foreground)]">
+          <span class="truncate">Actual MTD (${state.brand})</span>
+          <span class="font-semibold shrink-0 tabular-nums ${momGr >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${fmtPct(momGr, true)} MoM</span>
+        </div>
         <div class="flex items-baseline justify-between gap-2">
           <span class="text-2xl font-bold tabular-nums">${fmt(act)}</span>
           <span class="text-xs font-semibold px-2 py-0.5 rounded-md ${ach >= 10 ? "badge-ok" : "badge-warn"}">${fmtPct(ach)}</span>
@@ -2054,11 +2086,15 @@ function renderOverview() {
         <div class="w-full h-1.5 rounded-full bg-[var(--secondary)] overflow-hidden">
           <div class="h-full rounded-full bg-[var(--primary)]" style="width:${Math.min(100, ach)}%"></div>
         </div>
+        <div class="text-xs text-[var(--muted-foreground)]">N-1: <strong class="text-[var(--foreground)] tabular-nums">${fmt(n1)} pcs</strong> &middot; <span class="font-semibold tabular-nums ${momDiff >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${momDiff >= 0 ? "+" : "-"}${fmt(Math.abs(momDiff))} (${fmtPct(momGr, true)})</span></div>
         <div class="text-xs text-[var(--muted-foreground)]">Target: ${fmt(tgt)} pcs &middot; ${extraNote}</div>
       </div>
 
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-1.5">
-        <div class="text-xs text-[var(--muted-foreground)]">Outlet Active (OA / PJP)</div>
+        <div class="flex items-center justify-between gap-1 text-xs text-[var(--muted-foreground)]">
+          <span class="truncate">Outlet Active (OA / PJP)</span>
+          ${oaN1Total > 0 ? `<span class="font-semibold shrink-0 tabular-nums ${oaMomGr >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${fmtPct(oaMomGr, true)} MoM</span>` : ""}
+        </div>
         <div class="flex items-baseline justify-between gap-2">
           <span class="text-2xl font-bold tabular-nums">${fmt(oaTotal)}</span>
           <span class="text-xs font-semibold px-2 py-0.5 rounded-md bg-[var(--secondary)] text-[var(--foreground)]">${fmtPct(oaRatio)}</span>
@@ -2066,6 +2102,7 @@ function renderOverview() {
         <div class="w-full h-1.5 rounded-full bg-[var(--secondary)] overflow-hidden">
           <div class="h-full rounded-full bg-[var(--chart-2)]" style="width:${Math.min(100, oaRatio)}%"></div>
         </div>
+        ${oaN1Total > 0 ? `<div class="text-xs text-[var(--muted-foreground)]">OA N-1: <strong class="text-[var(--foreground)] tabular-nums">${fmt(oaN1Total)}</strong> &middot; MoM <span class="font-semibold ${oaMomGr >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${fmtPct(oaMomGr, true)}</span></div>` : ""}
         <div class="text-xs text-[var(--muted-foreground)]">Dari ${fmt(pjpTotal)} PJP &middot; ${fmt(Math.max(0, pjpTotal - oaTotal))} belum belanja</div>
       </div>
 
@@ -2140,7 +2177,9 @@ function renderOverview() {
               <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
                 <th class="py-2 pr-3 font-medium">TAP / Leader</th>
                 <th class="py-2 px-2 font-medium text-right">Target</th>
+                <th class="py-2 px-2 font-medium text-right">N-1</th>
                 <th class="py-2 px-2 font-medium text-right">Actual</th>
+                <th class="py-2 px-2 font-medium text-right">MoM %</th>
                 <th class="py-2 px-2 font-medium w-32">Achievement</th>
                 <th class="py-2 px-2 font-medium text-right">OA / PJP</th>
                 <th class="py-2 pl-2 font-medium text-right">Omset Nota</th>
@@ -2154,7 +2193,9 @@ function renderOverview() {
                     <div class="text-[var(--muted-foreground)]">${t.leader} ${t.issues > 0 ? `&middot; <span class="text-[var(--warning)]">${t.issues} anomali</span>` : ""}</div>
                   </td>
                   <td class="py-2.5 px-2 text-right tabular-nums">${fmt(t.tgt)}</td>
+                  <td class="py-2.5 px-2 text-right tabular-nums text-[var(--muted-foreground)]">${fmt(t.n1)}</td>
                   <td class="py-2.5 px-2 text-right font-semibold tabular-nums">${fmt(t.act)}</td>
+                  <td class="py-2.5 px-2 text-right tabular-nums font-semibold ${t.momGr >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${fmtPct(t.momGr, true)}</td>
                   <td class="py-2.5 px-2">
                     <div class="flex items-center gap-2">
                       <div class="flex-1 h-2 rounded-full bg-[var(--secondary)] overflow-hidden">
@@ -2284,9 +2325,10 @@ function renderSF() {
   }).map(r => {
     const bm = getBrandMetrics(r);
     const ach = bm.tgt > 0 ? (bm.act / bm.tgt) * 100 : 0;
+    const momGr = bm.n1 > 0 ? ((bm.act / bm.n1 - 1) * 100) : (bm.act > 0 ? 100 : 0);
     const oaPct = r.pjp > 0 ? (bm.oa / r.pjp) * 100 : 0;
     const stk = getStockStatus(r);
-    return { ...r, _tgt: bm.tgt, _act: bm.act, _co: bm.co, _ach: ach, _oa: bm.oa, _oaPct: oaPct, _stk: stk };
+    return { ...r, _tgt: bm.tgt, _act: bm.act, _n1: bm.n1, _momGr: momGr, _co: bm.co, _ach: ach, _oa: bm.oa, _oaPct: oaPct, _stk: stk };
   });
 
   if (state.sfSort === "achDesc") rows.sort((a,b) => b._ach - a._ach);
@@ -2363,7 +2405,9 @@ function renderSF() {
               <th class="py-2 pr-3 font-medium">Nama Sales</th>
               <th class="py-2 px-2 font-medium">TAP / Role</th>
               <th class="py-2 px-2 font-medium text-right">Target</th>
+              <th class="py-2 px-2 font-medium text-right">N-1</th>
               <th class="py-2 px-2 font-medium text-right">Actual</th>
+              <th class="py-2 px-2 font-medium text-right">MoM %</th>
               <th class="py-2 px-2 font-medium w-28">Ach %</th>
               <th class="py-2 px-2 font-medium text-right">Target CO+Tdy</th>
               <th class="py-2 px-2 font-medium text-right">OA / PJP</th>
@@ -2384,7 +2428,9 @@ function renderSF() {
                     <span class="ml-1 px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--muted-foreground)]">${r.role}</span>
                   </td>
                   <td class="py-2.5 px-2 text-right tabular-nums">${fmt(r._tgt)}</td>
+                  <td class="py-2.5 px-2 text-right tabular-nums text-[var(--muted-foreground)]">${fmt(r._n1)}</td>
                   <td class="py-2.5 px-2 text-right font-semibold tabular-nums">${fmt(r._act)}</td>
+                  <td class="py-2.5 px-2 text-right tabular-nums font-semibold ${r._momGr >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${fmtPct(r._momGr, true)}</td>
                   <td class="py-2.5 px-2">
                     <div class="flex items-center gap-1.5">
                       <div class="flex-1 h-1.5 rounded-full bg-[var(--secondary)] overflow-hidden">
@@ -6368,7 +6414,9 @@ function parseSaWorkbook(wb, sourceInfo) {
     if (!nm || nm.toUpperCase().startsWith("TOTAL")) break;
     outMap[nm.toUpperCase()] = {
       pjp: Math.round(num(r[4])), oaN1: Math.round(num(r[5])), oa: Math.round(num(r[6])),
-      opN1: Math.round(num(r[9])), op: Math.round(num(r[10])), oaSimp: Math.round(num(r[15])), oaByu: Math.round(num(r[24]))
+      opN1: Math.round(num(r[9])), op: Math.round(num(r[10])),
+      oaN1Simp: Math.round(num(r[14])), oaSimp: Math.round(num(r[15])),
+      oaN1Byu: Math.round(num(r[23])), oaByu: Math.round(num(r[24]))
     };
   }
 
@@ -6400,7 +6448,9 @@ function parseSaWorkbook(wb, sourceInfo) {
   let section = 0;
   const sfList = [];
   const tapLeaders = {};
-  let clusterName = "Cluster Garut", clusterAct = 0, clusterTgt = 0, clusterH1 = 0;
+  let clusterName = "Cluster Garut", clusterAct = 0, clusterTgt = 0, clusterN1 = 0, clusterH1 = 0;
+  let clusterTgtSimp = 0, clusterActSimp = 0, clusterN1Simp = 0;
+  let clusterTgtByu = 0, clusterActByu = 0, clusterN1Byu = 0;
 
   for (let i = 4; i < sfSheet.length; i++) {
     const r = sfSheet[i];
@@ -6413,7 +6463,14 @@ function parseSaWorkbook(wb, sourceInfo) {
       clusterName = colB;
       clusterTgt = Math.round(num(r[3]));
       clusterAct = Math.round(num(r[4]));
+      clusterN1 = Math.round(num(r[6]));
       clusterH1 = Math.round(num(r[8]));
+      clusterTgtSimp = Math.round(num(r[13]));
+      clusterActSimp = Math.round(num(r[14]));
+      clusterN1Simp = Math.round(num(r[16]));
+      clusterTgtByu = Math.round(num(r[23]));
+      clusterActByu = Math.round(num(r[24]));
+      clusterN1Byu = Math.round(num(r[26]));
       continue;
     }
     if (section === 3) {
@@ -6423,15 +6480,15 @@ function parseSaWorkbook(wb, sourceInfo) {
     if ((section === 1 || section === 2) && colB && colC) {
       const role = section === 1 ? "SF" : "DS";
       const k = upB;
-      const o = outMap[k] || { pjp:0, oaN1:0, oa:0, opN1:0, op:0, oaSimp:0, oaByu:0 };
+      const o = outMap[k] || { pjp:0, oaN1:0, oa:0, opN1:0, op:0, oaN1Simp:0, oaSimp:0, oaN1Byu:0, oaByu:0 };
       const p = progMap[k] || { pt1:0, pt2:0, pt3:0, pt4:0, pOa:0, pQty:0 };
       const st = stkMap[k] || { ohSimp:0, ohByu:0 };
       sfList.push({
         name: colB, tap: colC.toUpperCase(), role,
         tgtAll: Math.round(num(r[3])), actAll: Math.round(num(r[4])), n1All: Math.round(num(r[6])),
         h1All: Math.round(num(r[8])), coAll: +num(r[11]).toFixed(1),
-        tgtSimp: +num(r[13]).toFixed(1), actSimp: Math.round(num(r[14])), coSimp: +num(r[21]).toFixed(1),
-        tgtByu: +num(r[23]).toFixed(1), actByu: Math.round(num(r[24])), coByu: +num(r[31]).toFixed(1),
+        tgtSimp: +num(r[13]).toFixed(1), actSimp: Math.round(num(r[14])), n1Simp: Math.round(num(r[16])), coSimp: +num(r[21]).toFixed(1),
+        tgtByu: +num(r[23]).toFixed(1), actByu: Math.round(num(r[24])), n1Byu: Math.round(num(r[26])), coByu: +num(r[31]).toFixed(1),
         ...o, ...p, ...st
       });
     }
@@ -6626,6 +6683,7 @@ function parseSaWorkbook(wb, sourceInfo) {
   const sumSfAct = sfList.reduce((a,r) => a + r.actAll, 0);
   const sumSfTgt = sfList.reduce((a,r) => a + r.tgtAll, 0);
   const sumSfH1  = sfList.reduce((a,r) => a + r.h1All, 0);
+  const sumSfN1  = sfList.reduce((a,r) => a + (r.n1All || 0), 0);
   const soMonthMatch = String(soSummary?.maxDateStr || "").match(/\b(Jan|Feb|Mar|Apr|Mei|Jun|Jul|Agu|Sep|Okt|Nov|Des)\b/i);
   const monthLabel = soMonthMatch ? soMonthMatch[1] : "";
   const effEndDay = endDay || (dailyList.length ? dailyList[dailyList.length - 1].day : 1);
@@ -6650,7 +6708,15 @@ function parseSaWorkbook(wb, sourceInfo) {
       lastUpdated: sourceInfo.lastUpdated,
       clusterAct: clusterAct || sumSfAct,
       clusterTgt: clusterTgt || sumSfTgt,
+      clusterN1: clusterN1 || sumSfN1,
+      clusterTgtSimp,
+      clusterActSimp,
+      clusterN1Simp,
+      clusterTgtByu,
+      clusterActByu,
+      clusterN1Byu,
       clusterH1: clusterH1 || sumSfH1,
+      saParserRev: 2,
       remainingDays: Math.max(1, 30 - effEndDay),
       soEndDay: effSoEnd,
       soSummary
