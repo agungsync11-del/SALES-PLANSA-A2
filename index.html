@@ -3252,33 +3252,60 @@ function renderPJP() {
         ${pjpChartSvg}
       </div>
 
-      <!-- Program Belanja SA Tiering -->
+      <!-- Program Belanja SA Tiering (100% Dinamis dari Data Live) -->
+      ${(() => {
+        const tierCards = [
+          ["Tier 1", t1, "pt1"],
+          ["Tier 2", t2, "pt2"],
+          ["Tier 3", t3, "pt3"],
+          ["Tier 4", t4, "pt4"]
+        ].map(([lbl, cnt, key]) => {
+          const share = pOa > 0 ? (cnt / pOa) * 100 : 0;
+          let sub = "Belum ada outlet";
+          if (cnt > 0) {
+            const topRow = [...retailSF].filter(r => (r[key] || 0) > 0).sort((a, b) => (b[key] || 0) - (a[key] || 0))[0];
+            sub = `${fmtDec(share, 1)}% taker` + (topRow ? ` &middot; Top: ${state.tap === "ALL" ? topRow.tap : topRow.name.split("-").pop().trim()}` : "");
+          }
+          return [lbl, cnt, sub];
+        });
+        const grpMap = {};
+        retailSF.forEach(r => {
+          const k = state.tap === "ALL" ? r.tap : r.name;
+          if (!grpMap[k]) grpMap[k] = { name: k, oa: 0, pjp: 0, qty: 0 };
+          grpMap[k].oa += (r.pOa || 0);
+          grpMap[k].pjp += (r.pjp || 0);
+          grpMap[k].qty += (r.pQty || 0);
+        });
+        const grpList = Object.values(grpMap).map(g => ({ ...g, pct: g.pjp > 0 ? (g.oa / g.pjp) * 100 : 0 })).sort((a, b) => b.pct - a.pct || b.oa - a.oa);
+        const topG = grpList[0];
+        const lowG = grpList.length > 1 ? grpList[grpList.length - 1] : null;
+        const scopeUnit = state.tap === "ALL" ? "TAP" : "SF";
+        const insightTxt = topG
+          ? `${scopeUnit} <strong>${escHtml(topG.name)}</strong> mencatat rasio taker tertinggi (${fmtDec(topG.pct, 1)}% PJP &middot; ${fmt(topG.oa)}/${fmt(topG.pjp)} OA)` +
+            (lowG && lowG.name !== topG.name ? `, sedangkan <strong>${escHtml(lowG.name)}</strong> masih terendah (${fmtDec(lowG.pct, 1)}% &middot; ${fmt(lowG.oa)}/${fmt(lowG.pjp)} OA).` : ".")
+          : "Belum ada data peserta program pada filter yang dipilih.";
+        return `
       <div class="lg:col-span-6 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
         <div class="flex items-start justify-between gap-2">
           <div>
-            <h2 class="text-sm font-semibold">Adopsi Program Belanja SA (Tier 1 – Tier 4)</h2>
-            <p class="text-xs text-[var(--muted-foreground)]">Penetrasi <strong>${pOa}/${pjpTot} outlet (${pjpTot ? fmtDec(pOa/pjpTot*100,2) : 0}%)</strong> &middot; Total ${fmt(pQty)} pcs</p>
+            <h2 class="text-sm font-semibold">Adopsi Program Belanja SA (Tier 1 &ndash; Tier 4)</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Penetrasi <strong>${fmt(pOa)}/${fmt(pjpTot)} outlet (${pjpTot ? fmtDec(pOa/pjpTot*100,2) : 0}%)</strong> &middot; Total ${fmt(pQty)} pcs</p>
           </div>
-          <span class="text-xs px-2 py-0.5 rounded badge-warn font-semibold">Cikajang 0%</span>
         </div>
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-          ${[
-            ["Tier 1", t1, "Pameungpeuk 30 OA"],
-            ["Tier 2", t2, "Limbangan & Pahlawan"],
-            ["Tier 3", t3, "Pahlawan (1 OA)"],
-            ["Tier 4", t4, "300 pcs (73% qty)"]
-          ].map(([lbl, cnt, sub]) => `
+          ${tierCards.map(([lbl, cnt, sub]) => `
             <div class="p-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)]">
               <div class="text-[var(--muted-foreground)]">${lbl}</div>
-              <div class="text-lg font-bold tabular-nums mt-0.5">${cnt} OA</div>
-              <div class="text-[var(--muted-foreground)] mt-0.5">${sub}</div>
+              <div class="text-lg font-bold tabular-nums mt-0.5">${fmt(cnt)} OA</div>
+              <div class="text-[var(--muted-foreground)] mt-0.5 truncate" title="${sub.replace(/&middot;/g, '·')}">${sub}</div>
             </div>
           `).join("")}
         </div>
         <div class="text-xs text-[var(--muted-foreground)] border-t border-[var(--border)] pt-2.5">
-          <strong>Insight Program:</strong> Pameungpeuk mencatat rasio taker tertinggi (16,1% PJP / 30 OA Tier 1), sedangkan Cikajang (247 PJP) belum memiliki 1 pun outlet peserta program.
+          <strong>Insight Program:</strong> ${insightTxt}
         </div>
-      </div>
+      </div>`;
+      })()}
     </section>
 
     <!-- Full 1,367 Outlet Detail Explorer from Sheet TRACKING PJP -->
