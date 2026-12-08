@@ -7,66 +7,260 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
-    :root {
-      --background: #f8fafc;
+    /* ========================================================================
+       FORMAL EXECUTIVE COLOR PALETTE SYSTEM (4 Curated Corporate Palettes)
+       Default: crimson-navy (Telkomsel Executive Crimson & Navy)
+       ======================================================================== */
+    :root, html[data-palette="crimson-navy"] {
+      --background: #f1f5f9;
+      --bg-glow: rgba(217, 30, 42, 0.055);
+      --bg-glow-2: rgba(15, 23, 42, 0.045);
       --content: #ffffff;
       --card: #ffffff;
-      --sidebar: #f1f5f9;
-      --border: #e2e8f0;
-      --card-border: #e2e8f0;
+      --sidebar: #0f172a;
+      --sidebar-card: #17233a;
+      --sidebar-border: #23324d;
+      --sidebar-fg: #f1f5f9;
+      --sidebar-muted: #94a3b8;
+      --border: #dbe3ee;
+      --card-border: #dbe3ee;
       --foreground: #0f172a;
-      --muted-foreground: #64748b;
+      --muted-foreground: #5b6b82;
       --placeholder: #94a3b8;
       --code-foreground: #334155;
-      --primary: #dc2626;
+      --primary: #d91e2a;
+      --primary-hover: #b91c1c;
       --primary-foreground: #ffffff;
-      --secondary: #f1f5f9;
+      --secondary: #edf2f7;
       --secondary-foreground: #0f172a;
       --accent: #fef2f2;
-      --link: #dc2626;
-      --success: #16a34a;
-      --warning: #d97706;
+      --link: #c81e2b;
+      --success: #15803d;
+      --warning: #b45309;
       --error: #dc2626;
-      --chart-1: #dc2626;
-      --chart-2: #0891b2;
-      --chart-3: #16a34a;
+      --chart-1: #d91e2a;
+      --chart-2: #0284c7;
+      --chart-3: #15803d;
       --chart-4: #d97706;
-      --chart-5: #b91c1c;
+      --chart-5: #991b1b;
       --chart-6: #475569;
     }
-    html.dark {
-      --background: #0b1120;
-      --content: #0f172a;
-      --card: #111827;
-      --sidebar: #0f172a;
-      --border: #1f2937;
-      --card-border: #1f2937;
+    html.dark, html.dark[data-palette="crimson-navy"] {
+      --background: #080e1c;
+      --bg-glow: rgba(239, 68, 68, 0.09);
+      --bg-glow-2: rgba(56, 189, 248, 0.06);
+      --content: #0c1426;
+      --card: #101a30;
+      --sidebar: #0a1122;
+      --sidebar-card: #121e38;
+      --sidebar-border: #1e2f4d;
+      --sidebar-fg: #f1f5f9;
+      --sidebar-muted: #94a3b8;
+      --border: #1e2f4d;
+      --card-border: #1e2f4d;
       --foreground: #f1f5f9;
       --muted-foreground: #94a3b8;
       --placeholder: #64748b;
       --code-foreground: #cbd5e1;
       --primary: #ef4444;
+      --primary-hover: #f87171;
       --primary-foreground: #ffffff;
-      --secondary: #1e293b;
+      --secondary: #182540;
       --secondary-foreground: #f1f5f9;
-      --accent: #3b1219;
+      --accent: #38141e;
       --link: #f87171;
-      --success: #22c55e;
-      --warning: #f59e0b;
-      --error: #ef4444;
+      --success: #34d399;
+      --warning: #fbbf24;
+      --error: #f87171;
       --chart-1: #ef4444;
-      --chart-2: #22d3ee;
-      --chart-3: #22c55e;
-      --chart-4: #f59e0b;
-      --chart-5: #f87171;
+      --chart-2: #38bdf8;
+      --chart-3: #34d399;
+      --chart-4: #fbbf24;
+      --chart-5: #fb7185;
       --chart-6: #94a3b8;
     }
-    body { font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 14px; }
+
+    /* Palette 2: Royal Sapphire (Executive Enterprise Blue) */
+    html[data-palette="royal-sapphire"] {
+      --background: #f1f5fb;
+      --bg-glow: rgba(29, 78, 216, 0.06);
+      --bg-glow-2: rgba(14, 116, 144, 0.045);
+      --sidebar: #0b1930;
+      --sidebar-card: #132544;
+      --sidebar-border: #20375e;
+      --border: #d7e2f1;
+      --card-border: #d7e2f1;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --secondary: #eaf0fa;
+      --accent: #eff6ff;
+      --link: #1d4ed8;
+      --chart-1: #1d4ed8;
+      --chart-2: #0891b2;
+      --chart-3: #059669;
+      --chart-4: #d97706;
+      --chart-5: #4338ca;
+    }
+    html.dark[data-palette="royal-sapphire"] {
+      --background: #070f20;
+      --bg-glow: rgba(59, 130, 246, 0.11);
+      --bg-glow-2: rgba(34, 211, 238, 0.06);
+      --card: #0e1a33;
+      --sidebar: #091327;
+      --sidebar-card: #122140;
+      --sidebar-border: #1e335c;
+      --border: #1d3157;
+      --card-border: #1d3157;
+      --primary: #3b82f6;
+      --primary-hover: #60a5fa;
+      --secondary: #162646;
+      --accent: #13274c;
+      --link: #60a5fa;
+      --chart-1: #3b82f6;
+      --chart-2: #22d3ee;
+      --chart-3: #34d399;
+      --chart-4: #fbbf24;
+      --chart-5: #818cf8;
+    }
+
+    /* Palette 3: Emerald Slate (Corporate Financial Analytics) */
+    html[data-palette="emerald-slate"] {
+      --background: #f2f7f5;
+      --bg-glow: rgba(4, 120, 87, 0.055);
+      --bg-glow-2: rgba(3, 105, 161, 0.045);
+      --sidebar: #0c1f1c;
+      --sidebar-card: #14302b;
+      --sidebar-border: #1f453e;
+      --border: #d5e4de;
+      --card-border: #d5e4de;
+      --primary: #047857;
+      --primary-hover: #065f46;
+      --secondary: #e9f2ee;
+      --accent: #ecfdf5;
+      --link: #047857;
+      --chart-1: #047857;
+      --chart-2: #0284c7;
+      --chart-3: #0d9488;
+      --chart-4: #d97706;
+      --chart-5: #065f46;
+    }
+    html.dark[data-palette="emerald-slate"] {
+      --background: #071412;
+      --bg-glow: rgba(16, 185, 129, 0.1);
+      --bg-glow-2: rgba(56, 189, 248, 0.06);
+      --card: #0e221f;
+      --sidebar: #091916;
+      --sidebar-card: #122b27;
+      --sidebar-border: #1d3f39;
+      --border: #1b3b36;
+      --card-border: #1b3b36;
+      --primary: #10b981;
+      --primary-hover: #34d399;
+      --secondary: #15302c;
+      --accent: #0f3329;
+      --link: #34d399;
+      --chart-1: #10b981;
+      --chart-2: #38bdf8;
+      --chart-3: #2dd4bf;
+      --chart-4: #fbbf24;
+      --chart-5: #6ee7b7;
+    }
+
+    /* Palette 4: Burgundy Gold (Boardroom Executive) */
+    html[data-palette="burgundy-gold"] {
+      --background: #f6f4f2;
+      --bg-glow: rgba(159, 18, 57, 0.055);
+      --bg-glow-2: rgba(180, 83, 9, 0.045);
+      --sidebar: #1b131d;
+      --sidebar-card: #281d2b;
+      --sidebar-border: #3c2c40;
+      --border: #e5ded8;
+      --card-border: #e5ded8;
+      --primary: #9f1239;
+      --primary-hover: #881337;
+      --secondary: #f0ebe6;
+      --accent: #fff1f2;
+      --link: #9f1239;
+      --chart-1: #9f1239;
+      --chart-2: #b45309;
+      --chart-3: #15803d;
+      --chart-4: #0369a1;
+      --chart-5: #be123c;
+    }
+    html.dark[data-palette="burgundy-gold"] {
+      --background: #120c14;
+      --bg-glow: rgba(244, 63, 94, 0.09);
+      --bg-glow-2: rgba(245, 158, 11, 0.07);
+      --card: #1b1420;
+      --sidebar: #140e17;
+      --sidebar-card: #231929;
+      --sidebar-border: #36273e;
+      --border: #33253b;
+      --card-border: #33253b;
+      --primary: #e11d48;
+      --primary-hover: #fb7185;
+      --secondary: #261c2d;
+      --accent: #3d1424;
+      --link: #fb7185;
+      --chart-1: #f43f5e;
+      --chart-2: #f59e0b;
+      --chart-3: #34d399;
+      --chart-4: #38bdf8;
+      --chart-5: #fda4af;
+    }
+
+    body {
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      background-color: var(--background);
+      background-image:
+        radial-gradient(ellipse 80% 42% at 18% 0%, var(--bg-glow), transparent 65%),
+        radial-gradient(ellipse 65% 38% at 92% 6%, var(--bg-glow-2), transparent 60%);
+      background-attachment: fixed;
+    }
     * { box-sizing: border-box; }
+
+    /* Deep Executive Sidebar Variable Scope */
+    #app-sidebar {
+      --card: var(--sidebar-card);
+      --border: var(--sidebar-border);
+      --foreground: var(--sidebar-fg);
+      --muted-foreground: var(--sidebar-muted);
+      --secondary: color-mix(in srgb, var(--sidebar-fg) 10%, var(--sidebar-card));
+      --accent: color-mix(in srgb, var(--primary) 20%, var(--sidebar-card));
+      color: var(--sidebar-fg);
+      box-shadow: 2px 0 18px -6px rgba(2, 6, 23, 0.35);
+    }
+
+    /* Executive Header & Card Depth */
+    header.exec-topbar {
+      border-top: 3px solid var(--primary);
+      box-shadow: 0 2px 10px -4px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    main section > div.rounded-xl,
+    main > section.rounded-xl {
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 6px 18px -12px rgba(15, 23, 42, 0.1);
+    }
+
+    /* Palette Swatch Switcher */
+    .pal-dot {
+      width: 16px; height: 16px; border-radius: 9999px;
+      border: 2px solid transparent;
+      transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease;
+      cursor: pointer;
+    }
+    .pal-dot:hover { transform: scale(1.15); }
+    .pal-dot[data-active="true"] {
+      border-color: var(--foreground);
+      box-shadow: 0 0 0 2px var(--card), 0 0 0 3.5px var(--primary);
+      transform: scale(1.1);
+    }
+
     .pill-btn[data-active="true"] {
       color: var(--primary-foreground);
       background: var(--primary);
       border-color: var(--primary);
+      box-shadow: 0 2px 6px -2px color-mix(in srgb, var(--primary) 55%, transparent);
     }
     .pill-btn[data-active="false"] {
       color: var(--muted-foreground);
@@ -76,11 +270,12 @@
     .pill-btn[data-active="false"]:hover {
       color: var(--foreground);
       background: var(--secondary);
+      border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
     }
     .side-nav-btn[data-active="true"] {
       color: var(--primary-foreground);
-      background: var(--primary);
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.14);
+      background: linear-gradient(135deg, var(--primary) 0%, color-mix(in srgb, var(--primary) 82%, #000) 100%);
+      box-shadow: 0 3px 10px -3px color-mix(in srgb, var(--primary) 60%, transparent);
     }
     .side-nav-btn[data-active="false"] {
       color: var(--muted-foreground);
@@ -88,19 +283,19 @@
     }
     .side-nav-btn[data-active="false"]:hover {
       color: var(--foreground);
-      background: color-mix(in srgb, var(--foreground) 7%, transparent);
+      background: color-mix(in srgb, var(--foreground) 9%, transparent);
     }
     .acc-card[data-open="true"] {
-      border-color: color-mix(in srgb, var(--primary) 70%, var(--border));
+      border-color: color-mix(in srgb, var(--primary) 60%, var(--border));
       background: var(--card);
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+      box-shadow: 0 4px 12px -6px rgba(0, 0, 0, 0.35);
     }
     .acc-card[data-open="false"] {
       border-color: var(--border);
-      background: transparent;
+      background: color-mix(in srgb, var(--card) 55%, transparent);
     }
     .acc-card[data-open="false"]:hover {
-      background: color-mix(in srgb, var(--card) 65%, transparent);
+      background: color-mix(in srgb, var(--card) 92%, transparent);
     }
     .tabular-nums { font-variant-numeric: tabular-nums; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -110,15 +305,15 @@
       transition: opacity 0.12s ease;
     }
     tr.interactive-row:hover {
-      background: color-mix(in srgb, var(--secondary) 65%, transparent);
+      background: color-mix(in srgb, var(--primary) 5%, var(--secondary));
     }
-    .badge-ok { background: color-mix(in srgb, var(--success) 16%, transparent); color: var(--success); }
-    .badge-warn { background: color-mix(in srgb, var(--warning) 16%, transparent); color: var(--warning); }
-    .badge-err { background: color-mix(in srgb, var(--error) 16%, transparent); color: var(--error); }
-    .badge-info { background: color-mix(in srgb, var(--primary) 16%, transparent); color: var(--primary); }
-    .badge-c2 { background: color-mix(in srgb, var(--chart-2) 16%, transparent); color: var(--chart-2); }
-    .badge-c4 { background: color-mix(in srgb, var(--chart-4) 16%, transparent); color: var(--chart-4); }
-    .badge-c6 { background: color-mix(in srgb, var(--chart-6) 16%, transparent); color: var(--chart-6); }
+    .badge-ok { background: color-mix(in srgb, var(--success) 15%, transparent); color: var(--success); border: 1px solid color-mix(in srgb, var(--success) 26%, transparent); }
+    .badge-warn { background: color-mix(in srgb, var(--warning) 15%, transparent); color: var(--warning); border: 1px solid color-mix(in srgb, var(--warning) 28%, transparent); }
+    .badge-err { background: color-mix(in srgb, var(--error) 15%, transparent); color: var(--error); border: 1px solid color-mix(in srgb, var(--error) 28%, transparent); }
+    .badge-info { background: color-mix(in srgb, var(--primary) 14%, transparent); color: var(--primary); border: 1px solid color-mix(in srgb, var(--primary) 26%, transparent); }
+    .badge-c2 { background: color-mix(in srgb, var(--chart-2) 15%, transparent); color: var(--chart-2); border: 1px solid color-mix(in srgb, var(--chart-2) 28%, transparent); }
+    .badge-c4 { background: color-mix(in srgb, var(--chart-4) 15%, transparent); color: var(--chart-4); border: 1px solid color-mix(in srgb, var(--chart-4) 28%, transparent); }
+    .badge-c6 { background: color-mix(in srgb, var(--chart-6) 15%, transparent); color: var(--chart-6); border: 1px solid color-mix(in srgb, var(--chart-6) 28%, transparent); }
     .badge-pri { background: color-mix(in srgb, var(--primary) 13%, transparent); color: var(--primary); border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent); }
     .badge-muted { background: var(--secondary); color: var(--muted-foreground); border: 1px solid color-mix(in srgb, var(--border) 90%, transparent); }
     /* Executive Table & Card System (Management Fee Module) */
@@ -126,7 +321,7 @@
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 1rem;
-      box-shadow: 0 1px 2px color-mix(in srgb, var(--foreground) 5%, transparent), 0 6px 20px -12px color-mix(in srgb, var(--foreground) 12%, transparent);
+      box-shadow: 0 2px 6px -2px color-mix(in srgb, var(--foreground) 6%, transparent), 0 10px 26px -14px color-mix(in srgb, var(--foreground) 14%, transparent);
     }
     .exec-card-accent { border-top: 3px solid var(--primary); }
     .exec-table-wrap {
@@ -137,14 +332,14 @@
     }
     .exec-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12px; line-height: 1.4; }
     .exec-table thead th {
-      background: color-mix(in srgb, var(--secondary) 82%, var(--card));
+      background: color-mix(in srgb, var(--primary) 5%, var(--secondary));
       color: var(--muted-foreground);
       font-weight: 600;
       font-size: 11px;
       letter-spacing: 0.025em;
       text-transform: uppercase;
       padding: 10px 12px;
-      border-bottom: 1px solid var(--border);
+      border-bottom: 1.5px solid var(--border);
       white-space: nowrap;
     }
     .exec-table tbody td {
@@ -153,26 +348,26 @@
       vertical-align: middle;
     }
     .exec-table tbody tr:last-child td { border-bottom: none; }
-    .exec-table tbody tr:nth-child(even):not(.row-total) { background: color-mix(in srgb, var(--secondary) 32%, transparent); }
+    .exec-table tbody tr:nth-child(even):not(.row-total) { background: color-mix(in srgb, var(--secondary) 36%, transparent); }
     .exec-table tbody tr.row-hover { transition: background-color 140ms ease, box-shadow 140ms ease; }
-    .exec-table tbody tr.row-hover:hover { background: color-mix(in srgb, var(--primary) 6%, var(--secondary)); }
+    .exec-table tbody tr.row-hover:hover { background: color-mix(in srgb, var(--primary) 7%, var(--secondary)); }
     .exec-table tbody tr.row-hover:hover td:first-child { box-shadow: inset 3px 0 0 var(--primary); }
     .exec-table td.col-kpi, .exec-table th.col-kpi { background: color-mix(in srgb, var(--primary) 5%, transparent); }
-    .exec-table thead th.col-kpi { background: color-mix(in srgb, var(--primary) 10%, var(--secondary)); color: var(--foreground); }
+    .exec-table thead th.col-kpi { background: color-mix(in srgb, var(--primary) 12%, var(--secondary)); color: var(--foreground); }
     .exec-table tr.row-total td, .exec-table tfoot td {
-      background: color-mix(in srgb, var(--secondary) 85%, var(--card));
-      border-top: 2px solid color-mix(in srgb, var(--primary) 35%, var(--border));
+      background: color-mix(in srgb, var(--primary) 7%, var(--secondary));
+      border-top: 2px solid color-mix(in srgb, var(--primary) 42%, var(--border));
       font-weight: 700;
       padding: 11px 12px;
     }
     .div-kpi {
       border-radius: 0.875rem;
       border: 1px solid var(--border);
-      background: linear-gradient(180deg, color-mix(in srgb, var(--secondary) 38%, var(--card)) 0%, var(--card) 100%);
+      background: linear-gradient(180deg, color-mix(in srgb, var(--secondary) 42%, var(--card)) 0%, var(--card) 100%);
     }
     .div-kpi-pri {
-      border-color: color-mix(in srgb, var(--primary) 42%, var(--border));
-      background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 9%, var(--card)) 0%, var(--card) 75%);
+      border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+      background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 10%, var(--card)) 0%, var(--card) 75%);
     }
     .rank-chip {
       display: inline-flex; align-items: center; justify-content: center;
@@ -246,7 +441,7 @@
       <div class="max-w-7xl w-full mx-auto px-3 sm:px-5 lg:px-6 py-4 space-y-4 min-w-0 flex-1">
 
         <!-- Executive Top Bar + Filter Strip -->
-        <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <header class="exec-topbar bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div class="flex items-start gap-2.5 min-w-0">
               <button id="btn-sidebar-open" type="button" class="lg:hidden mt-0.5 p-2 rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-[var(--foreground)] shrink-0" aria-label="Buka Menu Navigasi">
@@ -282,6 +477,13 @@
               <button id="btn-drive-settings" type="button" class="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] transition" title="Pengaturan Auto-Sync Harian Google Drive BEKASI BARU &amp; Upload Excel">
                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
               </button>
+              <div id="palette-switcher" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" title="Pilih Palet Warna Formal">
+                <span class="text-[11px] font-medium text-[var(--muted-foreground)] hidden sm:inline">Palet:</span>
+                <button type="button" data-pal="crimson-navy" data-active="true" class="pal-dot" style="background:linear-gradient(135deg,#d91e2a 50%,#0f172a 50%);" title="Crimson Navy (Telkomsel Executive)" aria-label="Palet Crimson Navy"></button>
+                <button type="button" data-pal="royal-sapphire" data-active="false" class="pal-dot" style="background:linear-gradient(135deg,#1d4ed8 50%,#0b1930 50%);" title="Royal Sapphire (Enterprise Blue)" aria-label="Palet Royal Sapphire"></button>
+                <button type="button" data-pal="emerald-slate" data-active="false" class="pal-dot" style="background:linear-gradient(135deg,#047857 50%,#0c1f1c 50%);" title="Emerald Slate (Financial Analytics)" aria-label="Palet Emerald Slate"></button>
+                <button type="button" data-pal="burgundy-gold" data-active="false" class="pal-dot" style="background:linear-gradient(135deg,#9f1239 50%,#b45309 50%);" title="Burgundy Gold (Boardroom Executive)" aria-label="Palet Burgundy Gold"></button>
+              </div>
               <button id="btn-theme-toggle" type="button" class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] transition" title="Ganti Tema Terang / Gelap">
                 <span id="theme-label">Dark Mode</span>
               </button>
@@ -1807,6 +2009,30 @@ async function initChrome() {
     localStorage.setItem("sales_plan_theme", isDark ? "dark" : "light");
     themeLbl.textContent = isDark ? "Light Mode" : "Dark Mode";
   });
+
+  const PALETTE_NAMES = {
+    "crimson-navy": "Crimson Navy (Telkomsel Executive)",
+    "royal-sapphire": "Royal Sapphire (Enterprise Blue)",
+    "emerald-slate": "Emerald Slate (Financial Analytics)",
+    "burgundy-gold": "Burgundy Gold (Boardroom Executive)"
+  };
+  const applyPalette = (pal, notify = false) => {
+    const key = PALETTE_NAMES[pal] ? pal : "crimson-navy";
+    document.documentElement.setAttribute("data-palette", key);
+    localStorage.setItem("sales_plan_palette", key);
+    document.querySelectorAll("#palette-switcher button[data-pal]").forEach(btn => {
+      btn.dataset.active = String(btn.dataset.pal === key);
+    });
+    if (notify) toast(`Palet warna: ${PALETTE_NAMES[key]}`);
+  };
+  applyPalette(localStorage.getItem("sales_plan_palette") || "crimson-navy", false);
+  const palWrap = document.getElementById("palette-switcher");
+  if (palWrap) {
+    palWrap.addEventListener("click", e => {
+      const btn = e.target.closest("button[data-pal]");
+      if (btn) applyPalette(btn.dataset.pal, true);
+    });
+  }
 
   document.getElementById("btn-export-csv").addEventListener("click", () => {
     if (state.mode === "MF") exportMfActionCSV();
