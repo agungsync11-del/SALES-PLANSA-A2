@@ -860,7 +860,7 @@ let META = {
   clusterActByu: 1029,
   clusterN1Byu: 239,
   clusterH1: 1158,
-  saParserRev: 2,
+  saParserRev: 3,
   remainingDays: 27,
   soSummary: {
     maxDay: 2,
@@ -1648,7 +1648,7 @@ async function initChrome() {
 
   for (const m of ["SA", "PV", "MF"]) {
     const cached = await loadDatasetFromCache(m);
-    const validSaCache = m !== "SA" || ((cached?.dataset?.meta?.saParserRev || 0) >= 2);
+    const validSaCache = m !== "SA" || ((cached?.dataset?.meta?.saParserRev || 0) >= 3);
     const validPvCache = m !== "PV" || (cached?.dataset?.kecList && cached.dataset.kecList.length > 0 && (cached?.dataset?.meta?.pvParserRev || 0) >= 4);
     const validMfCache = m !== "MF" || (cached?.dataset?.sfs && cached.dataset.sfs.length > 0 && (cached?.dataset?.meta?.mfParserRev || 0) >= 1);
     const hasRows = m === "MF" ? (cached?.dataset?.sfs?.length > 0) : (cached?.dataset?.sfList?.length > 0);
@@ -2465,7 +2465,24 @@ function renderSF() {
    TAB 3: RADAR ST VS SO (42 KECAMATAN)
    ============================================================================ */
 function renderStSo() {
-  const baseKec = KEC_DATA.filter(k => state.tap === "ALL" || k.tap === state.tap);
+  const getKecBrand = k => {
+    if (state.brand === "SIMP") {
+      const st = k.stSimp || 0, stN1 = k.stSimpN1 || 0, so = k.soSimp || 0, soN1 = k.soSimpN1 || 0;
+      const oa = (k.oaSimp !== undefined) ? k.oaSimp : (k.oa || 0);
+      return { oa, st, stN1, so, soN1, stGr: stN1 > 0 ? ((st / stN1 - 1) * 100) : (st > 0 ? 100 : 0), soGr: soN1 > 0 ? ((so / soN1 - 1) * 100) : (so > 0 ? 100 : 0), ratio: so > 0 ? st / so : 0 };
+    }
+    if (state.brand === "BYU") {
+      const st = k.stByu || 0, stN1 = k.stByuN1 || 0, so = k.soByu || 0, soN1 = k.soByuN1 || 0;
+      const oa = (k.oaByu !== undefined) ? k.oaByu : (k.oa || 0);
+      return { oa, st, stN1, so, soN1, stGr: stN1 > 0 ? ((st / stN1 - 1) * 100) : (st > 0 ? 100 : 0), soGr: soN1 > 0 ? ((so / soN1 - 1) * 100) : (so > 0 ? 100 : 0), ratio: so > 0 ? st / so : 0 };
+    }
+    const st = k.st || 0, stN1 = k.stN1 || 0, so = k.so || 0, soN1 = k.soN1 || 0;
+    return { oa: k.oa || 0, st, stN1, so, soN1, stGr: stN1 > 0 ? ((st / stN1 - 1) * 100) : (st > 0 ? 100 : 0), soGr: soN1 > 0 ? ((so / soN1 - 1) * 100) : (so > 0 ? 100 : 0), ratio: k.ratio ?? (so > 0 ? st / so : 0) };
+  };
+
+  const baseKec = KEC_DATA.filter(k => state.tap === "ALL" || k.tap === state.tap).map(k => ({
+    ...k, _b: getKecBrand(k)
+  }));
   const counts = {
     ALL: baseKec.length,
     AMAN: baseKec.filter(k => k.status === "AMAN").length,
@@ -2481,12 +2498,12 @@ function renderStSo() {
   }).sort((a,b) => {
     const order = { "DROP":0, "TEAM CEK":1, "MARKET CEK":2, "AMAN":3 };
     if (order[a.status] !== order[b.status]) return order[a.status] - order[b.status];
-    return b.st - a.st;
+    return b._b.st - a._b.st;
   });
 
-  // Scatter plot SVG: X = ST (capped log/sqrt scale), Y = SO
-  const maxSt = Math.max(100, ...baseKec.map(k => k.st));
-  const maxSo = Math.max(50, ...baseKec.map(k => k.so));
+  // Scatter plot SVG: X = ST (brand-aware), Y = SO (brand-aware)
+  const maxSt = Math.max(100, ...baseKec.map(k => k._b.st));
+  const maxSo = Math.max(50, ...baseKec.map(k => k._b.so));
   const statusColor = s => s === "DROP" ? "var(--error)" : s === "TEAM CEK" ? "var(--warning)" : s === "MARKET CEK" ? "var(--chart-4)" : "var(--success)";
 
   const scatterSvg = `
@@ -2496,13 +2513,13 @@ function renderStSo() {
       <line x1="296" y1="16" x2="296" y2="188" stroke="var(--border)" stroke-dasharray="3 3" />
       <text x="54" y="32" fill="var(--warning)" font-size="12" font-weight="600">SO Tinggi / ST Rendah (Supply Gap)</text>
       <text x="538" y="180" text-anchor="end" fill="var(--chart-4)" font-size="12" font-weight="600">ST Tinggi / SO Rendah (Risiko Stuffing)</text>
-      <text x="296" y="210" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">Volume Sell-Through / ST (${fmtDayRange(META.stStart || META.startDay || 1, META.stEnd || META.endDay || (META.planDist ? META.planDist - 1 : 3), META.monthLabel || "")}) &rarr;</text>
-      <text x="16" y="102" text-anchor="middle" fill="var(--muted-foreground)" font-size="12" transform="rotate(-90 16 102)">Sell-Out / SO (${fmtDayRange(META.soStart || 1, META.soEnd || META.soEndDay || 1, META.monthLabel || "")}) &rarr;</text>
+      <text x="296" y="210" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">Volume Sell-Through / ST ${state.brand} (${fmtDayRange(META.stStart || META.startDay || 1, META.stEnd || META.endDay || (META.planDist ? META.planDist - 1 : 3), META.monthLabel || "")}) &rarr;</text>
+      <text x="16" y="102" text-anchor="middle" fill="var(--muted-foreground)" font-size="12" transform="rotate(-90 16 102)">Sell-Out / SO ${state.brand} (${fmtDayRange(META.soStart || 1, META.soEnd || META.soEndDay || 1, META.monthLabel || "")}) &rarr;</text>
       ${baseKec.map(k => {
-        const cx = 58 + (Math.sqrt(k.st) / Math.sqrt(maxSt)) * 474;
-        const cy = 178 - (Math.sqrt(k.so) / Math.sqrt(maxSo)) * 150;
+        const cx = 58 + (Math.sqrt(Math.max(0, k._b.st)) / Math.sqrt(maxSt)) * 474;
+        const cy = 178 - (Math.sqrt(Math.max(0, k._b.so)) / Math.sqrt(maxSo)) * 150;
         const r = k.status !== "AMAN" ? 6.5 : 4.5;
-        const tip = `<strong>${k.kec}</strong> (${k.tap})<br/>Status: <b>${k.status}</b><br/>ST: ${k.stN1} &rarr; <b>${k.st}</b> &middot; SO: ${k.soN1} &rarr; <b>${k.so}</b><br/>Rasio ST/SO: ${k.ratio}x &middot; OA: ${k.oa}/${k.pjp}`;
+        const tip = `<strong>${k.kec}</strong> (${k.tap} &middot; ${state.brand})<br/>Status: <b>${k.status}</b><br/>ST: ${fmt(k._b.stN1)} &rarr; <b>${fmt(k._b.st)}</b> (${fmtPct(k._b.stGr, true)})<br/>SO: ${fmt(k._b.soN1)} &rarr; <b>${fmt(k._b.so)}</b> (${fmtPct(k._b.soGr, true)})<br/>Rasio ST/SO: ${k._b.so > 0 ? fmtDec(k._b.ratio, 2) + "x" : "-"} &middot; OA: ${k._b.oa}/${k.pjp}`;
         return `
           <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}" fill="${statusColor(k.status)}" fill-opacity="${k.status === "AMAN" ? 0.65 : 0.95}" stroke="var(--card)" stroke-width="1.5" class="cursor-pointer"
             onmousemove="showTooltip(event, \`${tip}\`)" onmouseleave="hideTooltip()" />
@@ -2518,25 +2535,25 @@ function renderStSo() {
     return "Distribusi & aktivasi selaras, pertahankan ritme PJP";
   };
 
-  // Total SO Bulan N vs N-1 & Growth MoM (dinamis mengikuti navigasi TAP & Brand)
+  // Total SO & ST Bulan N vs N-1 & Growth MoM (dinamis mengikuti navigasi TAP & Brand)
   const scopeLbl = state.tap === "ALL" ? escHtml(META.cluster || "Cluster Garut") : `TAP ${escHtml(state.tap)}`;
   const soSum = META.soSummary || null;
   const soMaxDay = soSum?.maxDay || META.soEnd || META.soEndDay || 1;
   const soDateLbl = soSum?.maxDateStr || fmtDayRange(META.soStart || 1, soMaxDay, META.monthLabel || "");
-  const kecStN = baseKec.reduce((a, k) => a + (state.brand === "SIMP" ? k.stSimp : state.brand === "BYU" ? k.stByu : k.st), 0);
-  const kecStN1 = baseKec.reduce((a, k) => a + (k.stN1 || 0), 0);
-  const kecSoN = baseKec.reduce((a, k) => a + (state.brand === "SIMP" ? k.soSimp : state.brand === "BYU" ? k.soByu : k.so), 0);
-  const kecSoN1 = baseKec.reduce((a, k) => a + (k.soN1 || 0), 0);
+  const kecStN = baseKec.reduce((a, k) => a + k._b.st, 0);
+  const kecStN1 = baseKec.reduce((a, k) => a + k._b.stN1, 0);
+  const kecSoN = baseKec.reduce((a, k) => a + k._b.so, 0);
+  const kecSoN1 = baseKec.reduce((a, k) => a + k._b.soN1, 0);
 
   let soTotN = kecSoN, soTotN1 = kecSoN1;
-  let soSimpN = baseKec.reduce((a, k) => a + (k.soSimp || 0), 0), soSimpN1 = 0;
-  let soByuN = baseKec.reduce((a, k) => a + (k.soByu || 0), 0), soByuN1 = 0;
+  let soSimpN = baseKec.reduce((a, k) => a + (k.soSimp || 0), 0), soSimpN1 = baseKec.reduce((a, k) => a + (k.soSimpN1 || 0), 0);
+  let soByuN = baseKec.reduce((a, k) => a + (k.soByu || 0), 0), soByuN1 = baseKec.reduce((a, k) => a + (k.soByuN1 || 0), 0);
   if (soSum && (soSum.n > 0 || soSum.n1 > 0)) {
     if (state.tap === "ALL") {
       soSimpN = soSum.byBrand?.SIMP?.[0] ?? soSimpN;
-      soSimpN1 = soSum.byBrand?.SIMP?.[1] ?? 0;
+      soSimpN1 = soSum.byBrand?.SIMP?.[1] ?? soSimpN1;
       soByuN = soSum.byBrand?.BYU?.[0] ?? soByuN;
-      soByuN1 = soSum.byBrand?.BYU?.[1] ?? 0;
+      soByuN1 = soSum.byBrand?.BYU?.[1] ?? soByuN1;
       if (state.brand === "ALL") { soTotN = soSum.n; soTotN1 = soSum.n1; }
       else if (state.brand === "SIMP") { soTotN = soSimpN; soTotN1 = soSimpN1; }
       else { soTotN = soByuN; soTotN1 = soByuN1; }
@@ -2544,9 +2561,9 @@ function renderStSo() {
       const tObj = soSum.byTap?.[state.tap];
       if (tObj) {
         soSimpN = tObj.SIMP?.[0] ?? soSimpN;
-        soSimpN1 = tObj.SIMP?.[1] ?? 0;
+        soSimpN1 = tObj.SIMP?.[1] ?? soSimpN1;
         soByuN = tObj.BYU?.[0] ?? soByuN;
-        soByuN1 = tObj.BYU?.[1] ?? 0;
+        soByuN1 = tObj.BYU?.[1] ?? soByuN1;
         if (state.brand === "ALL") { soTotN = tObj.n || 0; soTotN1 = tObj.n1 || 0; }
         else if (state.brand === "SIMP") { soTotN = soSimpN; soTotN1 = soSimpN1; }
         else { soTotN = soByuN; soTotN1 = soByuN1; }
@@ -2560,17 +2577,18 @@ function renderStSo() {
   const stMomGr = kecStN1 > 0 ? ((kecStN / kecStN1 - 1) * 100) : (kecStN > 0 ? 100 : 0);
   const totRatio = soTotN > 0 ? kecStN / soTotN : 0;
 
-  // Totals for filtered diagnostic table footer
-  const tblOa = filtered.reduce((a, k) => a + (k.oa || 0), 0);
+  // Totals for filtered diagnostic table footer (brand-aware!)
+  const tblOa = filtered.reduce((a, k) => a + k._b.oa, 0);
   const tblPjp = filtered.reduce((a, k) => a + (k.pjp || 0), 0);
-  const tblStN1 = filtered.reduce((a, k) => a + (k.stN1 || 0), 0);
-  const tblStN = filtered.reduce((a, k) => a + (state.brand === "SIMP" ? k.stSimp : state.brand === "BYU" ? k.stByu : k.st), 0);
-  const tblSoN1 = filtered.reduce((a, k) => a + (k.soN1 || 0), 0);
-  const tblSoN = filtered.reduce((a, k) => a + (state.brand === "SIMP" ? k.soSimp : state.brand === "BYU" ? k.soByu : k.so), 0);
+  const tblStN1 = filtered.reduce((a, k) => a + k._b.stN1, 0);
+  const tblStN = filtered.reduce((a, k) => a + k._b.st, 0);
+  const tblStGr = tblStN1 > 0 ? ((tblStN / tblStN1 - 1) * 100) : (tblStN > 0 ? 100 : 0);
+  const tblSoN1 = filtered.reduce((a, k) => a + k._b.soN1, 0);
+  const tblSoN = filtered.reduce((a, k) => a + k._b.so, 0);
   const tblSoGr = tblSoN1 > 0 ? ((tblSoN / tblSoN1 - 1) * 100) : (tblSoN > 0 ? 100 : 0);
 
   return `
-    <!-- Ringkasan Total SO Bulan N vs N-1 & MoM (Dinamis Mengikuti Navigasi TAP) -->
+    <!-- Ringkasan Total SO Bulan N vs N-1 & MoM (Dinamis Mengikuti Navigasi TAP & Brand) -->
     <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-1.5" style="border-top: 3px solid var(--primary);">
         <div class="flex items-center justify-between gap-1 text-xs text-[var(--muted-foreground)]">
@@ -2617,15 +2635,15 @@ function renderStSo() {
 
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-1.5">
         <div class="flex items-center justify-between gap-1 text-xs text-[var(--muted-foreground)]">
-          <span class="truncate">Total ST &amp; Rasio ST/SO</span>
-          ${state.brand === "ALL" ? `<span class="font-semibold shrink-0 tabular-nums ${stMomGr >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${fmtPct(stMomGr, true)} MoM</span>` : ""}
+          <span class="truncate">Total ST (${state.brand}) &amp; ST/SO</span>
+          <span class="font-semibold shrink-0 tabular-nums ${stMomGr >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${(kecStN > 0 || kecStN1 > 0) ? fmtPct(stMomGr, true) + " MoM" : "-"}</span>
         </div>
         <div class="flex items-baseline justify-between gap-2">
           <span class="text-2xl font-bold tabular-nums">${fmt(kecStN)}</span>
-          <span class="text-xs font-semibold px-2 py-0.5 rounded-md ${totRatio > 1.3 ? "badge-warn" : "badge-ok"}">${fmtDec(totRatio, 2)}x</span>
+          <span class="text-xs font-semibold px-2 py-0.5 rounded-md ${totRatio > 1.3 ? "badge-warn" : "badge-ok"}">${soTotN > 0 ? fmtDec(totRatio, 2) + "x" : "-"}</span>
         </div>
         <div class="text-xs text-[var(--muted-foreground)]">
-          ${state.brand === "ALL" ? `ST N-1: <strong class="text-[var(--foreground)]">${fmt(kecStN1)}</strong> &middot; ` : ""}Cakupan ${baseKec.length} kecamatan (${scopeLbl})
+          ST N-1: <strong class="text-[var(--foreground)]">${fmt(kecStN1)}</strong> &middot; ${baseKec.length} Kec (${scopeLbl})
         </div>
       </div>
     </section>
@@ -2658,8 +2676,8 @@ function renderStSo() {
       <div class="lg:col-span-8 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-sm font-semibold">Kuadran Distribusi ST vs Aktivasi SO</h2>
-            <p class="text-xs text-[var(--muted-foreground)]">Arahkan kursor pada titik kecamatan untuk melihat rincian ST, SO, dan rasio</p>
+            <h2 class="text-sm font-semibold">Kuadran Distribusi ST vs Aktivasi SO (${state.brand})</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Arahkan kursor pada titik kecamatan untuk melihat rincian ST, SO, MoM, dan rasio</p>
           </div>
         </div>
         ${scatterSvg}
@@ -2669,7 +2687,7 @@ function renderStSo() {
     <!-- Kecamatan Diagnostic Table -->
     <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-sm font-semibold">Matriks Diagnostik Kecamatan (${filtered.length})</h2>
+        <h2 class="text-sm font-semibold">Matriks Diagnostik Kecamatan &mdash; ${state.brand} (${filtered.length})</h2>
         <input type="text" placeholder="Cari kecamatan..." value="${state.stsoSearch}" oninput="state.stsoSearch=this.value; render()" class="text-xs px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] w-48 focus:outline-none" />
       </div>
       <div class="overflow-x-auto">
@@ -2680,6 +2698,7 @@ function renderStSo() {
               <th class="py-2 px-2 font-medium">Status</th>
               <th class="py-2 px-2 font-medium text-right">OA / PJP</th>
               <th class="py-2 px-2 font-medium text-right">ST (N-1 &rarr; N)</th>
+              <th class="py-2 px-2 font-medium text-right">MoM ST</th>
               <th class="py-2 px-2 font-medium text-right">SO (N-1 &rarr; N)</th>
               <th class="py-2 px-2 font-medium text-right">MoM SO</th>
               <th class="py-2 px-2 font-medium text-right">ST/SO</th>
@@ -2692,9 +2711,9 @@ function renderStSo() {
                 : k.status === "TEAM CEK" ? "badge-warn"
                 : k.status === "MARKET CEK" ? "badge-c4"
                 : "badge-ok";
-              const stVal = state.brand === "SIMP" ? k.stSimp : state.brand === "BYU" ? k.stByu : k.st;
-              const soVal = state.brand === "SIMP" ? k.soSimp : state.brand === "BYU" ? k.soByu : k.so;
-              const kSoGr = k.soN1 > 0 ? ((k.so / k.soN1 - 1) * 100) : (k.so > 0 ? 100 : 0);
+              const b = k._b;
+              const hasSt = b.st > 0 || b.stN1 > 0;
+              const hasSo = b.so > 0 || b.soN1 > 0;
               return `
                 <tr class="interactive-row">
                   <td class="py-2.5 pr-3">
@@ -2704,17 +2723,20 @@ function renderStSo() {
                   <td class="py-2.5 px-2">
                     <span class="px-2 py-0.5 rounded-md font-semibold whitespace-nowrap ${badgeCls}">${k.status}</span>
                   </td>
-                  <td class="py-2.5 px-2 text-right tabular-nums">${k.oa}/${k.pjp}</td>
-                  <td class="py-2.5 px-2 text-right tabular-nums">
-                    ${state.brand === "ALL" ? `<span class="text-[var(--muted-foreground)]">${fmt(k.stN1)} &rarr;</span> ` : ""}<strong>${fmt(stVal)}</strong>
+                  <td class="py-2.5 px-2 text-right tabular-nums">${b.oa}/${k.pjp}</td>
+                  <td class="py-2.5 px-2 text-right tabular-nums whitespace-nowrap">
+                    <span class="text-[var(--muted-foreground)]">${fmt(b.stN1)} &rarr;</span> <strong>${fmt(b.st)}</strong>
                   </td>
-                  <td class="py-2.5 px-2 text-right tabular-nums">
-                    ${state.brand === "ALL" ? `<span class="text-[var(--muted-foreground)]">${fmt(k.soN1)} &rarr;</span> ` : ""}<strong>${fmt(soVal)}</strong>
+                  <td class="py-2.5 px-2 text-right tabular-nums font-semibold ${hasSt ? (b.stGr >= 0 ? "text-[var(--success)]" : "text-[var(--error)]") : "text-[var(--muted-foreground)]"}">
+                    ${hasSt ? fmtPct(b.stGr, true) : "-"}
                   </td>
-                  <td class="py-2.5 px-2 text-right tabular-nums font-semibold ${state.brand === "ALL" ? (kSoGr >= 0 ? "text-[var(--success)]" : "text-[var(--error)]") : "text-[var(--muted-foreground)]"}">
-                    ${state.brand === "ALL" ? fmtPct(kSoGr, true) : "-"}
+                  <td class="py-2.5 px-2 text-right tabular-nums whitespace-nowrap">
+                    <span class="text-[var(--muted-foreground)]">${fmt(b.soN1)} &rarr;</span> <strong>${fmt(b.so)}</strong>
                   </td>
-                  <td class="py-2.5 px-2 text-right tabular-nums font-medium">${state.brand === "ALL" ? fmtDec(k.ratio,2)+"x" : (soVal > 0 ? fmtDec(stVal/soVal,2)+"x" : "-")}</td>
+                  <td class="py-2.5 px-2 text-right tabular-nums font-semibold ${hasSo ? (b.soGr >= 0 ? "text-[var(--success)]" : "text-[var(--error)]") : "text-[var(--muted-foreground)]"}">
+                    ${hasSo ? fmtPct(b.soGr, true) : "-"}
+                  </td>
+                  <td class="py-2.5 px-2 text-right tabular-nums font-medium">${b.so > 0 ? fmtDec(b.ratio, 2) + "x" : "-"}</td>
                   <td class="py-2.5 pl-3 text-[var(--muted-foreground)] max-w-xs">${actionText(k)}</td>
                 </tr>
               `;
@@ -2724,11 +2746,12 @@ function renderStSo() {
             <tr class="border-t-2 border-[var(--border)] bg-[var(--secondary)]/60 font-semibold">
               <td class="py-2.5 pr-3" colspan="2">TOTAL (${filtered.length} Kecamatan &middot; ${scopeLbl})</td>
               <td class="py-2.5 px-2 text-right tabular-nums">${fmt(tblOa)}/${fmt(tblPjp)}</td>
-              <td class="py-2.5 px-2 text-right tabular-nums">${state.brand === "ALL" ? `<span class="text-[var(--muted-foreground)] font-normal">${fmt(tblStN1)} &rarr;</span> ` : ""}${fmt(tblStN)}</td>
-              <td class="py-2.5 px-2 text-right tabular-nums">${state.brand === "ALL" ? `<span class="text-[var(--muted-foreground)] font-normal">${fmt(tblSoN1)} &rarr;</span> ` : ""}${fmt(tblSoN)}</td>
-              <td class="py-2.5 px-2 text-right tabular-nums ${state.brand === "ALL" ? (tblSoGr >= 0 ? "text-[var(--success)]" : "text-[var(--error)]") : "text-[var(--muted-foreground)]"}">${state.brand === "ALL" ? fmtPct(tblSoGr, true) : "-"}</td>
+              <td class="py-2.5 px-2 text-right tabular-nums whitespace-nowrap"><span class="text-[var(--muted-foreground)] font-normal">${fmt(tblStN1)} &rarr;</span> ${fmt(tblStN)}</td>
+              <td class="py-2.5 px-2 text-right tabular-nums ${(tblStN > 0 || tblStN1 > 0) ? (tblStGr >= 0 ? "text-[var(--success)]" : "text-[var(--error)]") : "text-[var(--muted-foreground)]"}">${(tblStN > 0 || tblStN1 > 0) ? fmtPct(tblStGr, true) : "-"}</td>
+              <td class="py-2.5 px-2 text-right tabular-nums whitespace-nowrap"><span class="text-[var(--muted-foreground)] font-normal">${fmt(tblSoN1)} &rarr;</span> ${fmt(tblSoN)}</td>
+              <td class="py-2.5 px-2 text-right tabular-nums ${(tblSoN > 0 || tblSoN1 > 0) ? (tblSoGr >= 0 ? "text-[var(--success)]" : "text-[var(--error)]") : "text-[var(--muted-foreground)]"}">${(tblSoN > 0 || tblSoN1 > 0) ? fmtPct(tblSoGr, true) : "-"}</td>
               <td class="py-2.5 px-2 text-right tabular-nums">${tblSoN > 0 ? fmtDec(tblStN / tblSoN, 2) + "x" : "-"}</td>
-              <td class="py-2.5 pl-3 text-[var(--muted-foreground)] font-normal">Mengikuti filter TAP &amp; status aktif</td>
+              <td class="py-2.5 pl-3 text-[var(--muted-foreground)] font-normal">Mengikuti filter Brand, TAP &amp; status</td>
             </tr>
           </tfoot>
         </table>
@@ -6744,8 +6767,12 @@ function parseSaWorkbook(wb, sourceInfo) {
       kec: nm, tap, pjp: Math.round(num(r[3])), oaN1: Math.round(num(r[4])), oa: Math.round(num(r[5])),
       stN1: Math.round(num(r[8])), st: Math.round(num(r[9])), soN1: Math.round(num(r[11])), so: Math.round(num(r[12])),
       ratio: +num(r[14]).toFixed(2), status: str(r[15]) || "AMAN",
-      stSimp: Math.round(num(r[23])), soSimp: Math.round(num(r[26])),
-      stByu: Math.round(num(r[36])), soByu: Math.round(num(r[39]))
+      oaSimpN1: Math.round(num(r[18])), oaSimp: Math.round(num(r[19])),
+      stSimpN1: Math.round(num(r[22])), stSimp: Math.round(num(r[23])),
+      soSimpN1: Math.round(num(r[25])), soSimp: Math.round(num(r[26])),
+      oaByuN1: Math.round(num(r[31])), oaByu: Math.round(num(r[32])),
+      stByuN1: Math.round(num(r[35])), stByu: Math.round(num(r[36])),
+      soByuN1: Math.round(num(r[38])), soByu: Math.round(num(r[39]))
     });
   }
   flushBlock();
@@ -6936,7 +6963,7 @@ function parseSaWorkbook(wb, sourceInfo) {
       clusterActByu,
       clusterN1Byu,
       clusterH1: clusterH1 || sumSfH1,
-      saParserRev: 2,
+      saParserRev: 3,
       remainingDays: Math.max(1, 30 - effEndDay),
       soEndDay: effSoEnd,
       soSummary
