@@ -4367,8 +4367,89 @@ function renderPvKecamatan() {
   `;
 
   const sheetLbl = escHtml(m.kecSheetName || "ST to Reedem");
+  const scopeLbl = state.tap === "ALL" ? escHtml(m.cluster || "Cluster Garut") : `TAP ${escHtml(formatTapDisplay(state.tap, "PV"))}`;
+  const redDayLbl = m.updateRedeemDay > 0 ? `H-1&ndash;${m.updateRedeemDay}` : "MTD";
+  const stDayLbl = m.updateStDay > 0 ? `H-1&ndash;${m.updateStDay}` : "MTD";
+
+  // Total Redeem & ST Bulan N vs N-1 (dinamis mengikuti navigasi TAP & Denom Validity)
+  const redTotN = baseKec.reduce((a, k) => a + (k._m.red || 0), 0);
+  const redTotN1 = baseKec.reduce((a, k) => a + (k._m.redN1 || 0), 0);
+  const redDiff = Math.round(redTotN - redTotN1);
+  const redMomGr = redTotN1 > 0 ? ((redTotN / redTotN1 - 1) * 100) : (redTotN > 0 ? 100 : 0);
+  const redDiffStr = (redDiff > 0 ? "+" : redDiff < 0 ? "-" : "") + fmt(Math.abs(redDiff));
+  const redBarPct = Math.max(redTotN, redTotN1) > 0 ? Math.min(100, (redTotN / Math.max(redTotN, redTotN1)) * 100) : 0;
+
+  const stTotN = baseKec.reduce((a, k) => a + (k._m.st || 0), 0);
+  const stTotN1 = baseKec.reduce((a, k) => a + (k._m.stN1 || 0), 0);
+  const stMomGr = stTotN1 > 0 ? ((stTotN / stTotN1 - 1) * 100) : (stTotN > 0 ? 100 : 0);
+  const totRatio = redTotN > 0 ? stTotN / redTotN : 0;
+
+  // Footer totals for filtered diagnostic table
+  const tblOa = filtered.reduce((a, k) => a + (k.oa || 0), 0);
+  const tblPjp = filtered.reduce((a, k) => a + (k.pjp || 0), 0);
+  const tblOaPct = tblPjp > 0 ? (tblOa / tblPjp) * 100 : 0;
+  const tblStN1 = filtered.reduce((a, k) => a + (k._m.stN1 || 0), 0);
+  const tblStN = filtered.reduce((a, k) => a + (k._m.st || 0), 0);
+  const tblStGr = tblStN1 > 0 ? ((tblStN / tblStN1 - 1) * 100) : (tblStN > 0 ? 100 : 0);
+  const tblRedN1 = filtered.reduce((a, k) => a + (k._m.redN1 || 0), 0);
+  const tblRedN = filtered.reduce((a, k) => a + (k._m.red || 0), 0);
+  const tblRedGr = tblRedN1 > 0 ? ((tblRedN / tblRedN1 - 1) * 100) : (tblRedN > 0 ? 100 : 0);
 
   return `
+    <!-- Ringkasan Total Redeem Bulan N vs N-1 & MoM (Dinamis Mengikuti Navigasi TAP & Denom) -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-1.5" style="border-top: 3px solid var(--primary);">
+        <div class="flex items-center justify-between gap-1 text-xs text-[var(--muted-foreground)]">
+          <span class="truncate">Total Redeem Bulan N (${denomLbl})</span>
+          <span class="px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[11px] font-medium text-[var(--foreground)] shrink-0">${scopeLbl}</span>
+        </div>
+        <div class="flex items-baseline justify-between gap-2">
+          <span class="text-2xl font-bold tabular-nums">${fmt(redTotN)}</span>
+          <span class="text-xs font-semibold px-2 py-0.5 rounded-md tabular-nums ${redDiff >= 0 ? "badge-ok" : "badge-err"}">${redDiffStr} trx</span>
+        </div>
+        <div class="text-xs text-[var(--muted-foreground)]">Sheet <code>${sheetLbl}</code> &middot; Update Redeem ${redDayLbl}</div>
+      </div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-1.5">
+        <div class="flex items-center justify-between gap-1 text-xs text-[var(--muted-foreground)]">
+          <span class="truncate">Total Redeem Bulan N-1 (${denomLbl})</span>
+          <span class="text-[11px] shrink-0">${redDayLbl}</span>
+        </div>
+        <div class="flex items-baseline justify-between gap-2">
+          <span class="text-2xl font-bold tabular-nums">${fmt(redTotN1)}</span>
+          <span class="text-xs px-2 py-0.5 rounded-md bg-[var(--secondary)] text-[var(--muted-foreground)] font-medium">Baseline</span>
+        </div>
+        <div class="text-xs text-[var(--muted-foreground)]">Periode pembanding N-1 (${scopeLbl})</div>
+      </div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-1.5">
+        <div class="flex items-center justify-between gap-1 text-xs text-[var(--muted-foreground)]">
+          <span class="truncate">Perbandingan MoM (Redeem)</span>
+          <span class="text-[11px] shrink-0">${redDayLbl}</span>
+        </div>
+        <div class="flex items-baseline justify-between gap-2">
+          <span class="text-2xl font-bold tabular-nums ${redMomGr >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${fmtPct(redMomGr, true)}</span>
+          <span class="text-xs font-semibold px-2 py-0.5 rounded-md ${redMomGr >= 0 ? "badge-ok" : "badge-err"}">${redMomGr >= 0 ? "Tumbuh" : "Turun"}</span>
+        </div>
+        <div class="w-full h-1.5 rounded-full bg-[var(--secondary)] overflow-hidden">
+          <div class="h-full rounded-full ${redMomGr >= 0 ? "bg-[var(--success)]" : "bg-[var(--error)]"}" style="width:${redBarPct.toFixed(1)}%"></div>
+        </div>
+        <div class="text-xs text-[var(--muted-foreground)]">${redDiff >= 0 ? "Naik" : "Turun"} <strong class="text-[var(--foreground)]">${redDiffStr} trx</strong> dibanding N-1</div>
+      </div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-1.5">
+        <div class="flex items-center justify-between gap-1 text-xs text-[var(--muted-foreground)]">
+          <span class="truncate">Total ST &amp; Rasio ST/Redeem</span>
+          <span class="font-semibold shrink-0 tabular-nums ${stMomGr >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${fmtPct(stMomGr, true)} MoM</span>
+        </div>
+        <div class="flex items-baseline justify-between gap-2">
+          <span class="text-2xl font-bold tabular-nums">${fmt(stTotN)}</span>
+          <span class="text-xs font-semibold px-2 py-0.5 rounded-md ${totRatio > 1.3 ? "badge-warn" : "badge-ok"}">${redTotN > 0 ? fmtDec(totRatio, 2) + "x" : "-"}</span>
+        </div>
+        <div class="text-xs text-[var(--muted-foreground)]">ST N-1: <strong class="text-[var(--foreground)]">${fmt(stTotN1)}</strong> (${stDayLbl}) &middot; ${baseKec.length} Kec</div>
+      </div>
+    </section>
+
     <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
       <div class="lg:col-span-4 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
         <div>
@@ -4447,6 +4528,18 @@ function renderPvKecamatan() {
                 </tr>`;
             }).join("")}
           </tbody>
+          <tfoot>
+            <tr class="border-t-2 border-[var(--border)] bg-[var(--secondary)]/60 font-semibold">
+              <td class="py-2.5 pr-3" colspan="2">TOTAL (${filtered.length} Kecamatan &middot; ${scopeLbl})</td>
+              <td class="py-2.5 px-2 text-right tabular-nums">${fmt(tblOa)}/${fmt(tblPjp)} <span class="text-[var(--muted-foreground)] font-normal">(${fmtDec(tblOaPct,0)}%)</span></td>
+              <td class="py-2.5 px-2 text-right tabular-nums"><span class="text-[var(--muted-foreground)] font-normal">${fmt(tblStN1)} &rarr;</span> ${fmt(tblStN)}</td>
+              <td class="py-2.5 px-2 text-right tabular-nums ${tblStGr >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${fmtPct(tblStGr, true)}</td>
+              <td class="py-2.5 px-2 text-right tabular-nums"><span class="text-[var(--muted-foreground)] font-normal">${fmt(tblRedN1)} &rarr;</span> ${fmt(tblRedN)}</td>
+              <td class="py-2.5 px-2 text-right tabular-nums ${tblRedGr >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${(tblRedN > 0 || tblRedN1 > 0) ? fmtPct(tblRedGr, true) : "-"}</td>
+              <td class="py-2.5 px-2 text-right tabular-nums">${tblRedN > 0 ? fmtDec(tblStN / tblRedN, 2) + "x" : "-"}</td>
+              <td class="py-2.5 pl-3 text-[var(--muted-foreground)] font-normal">Mengikuti filter TAP, Denom &amp; status aktif</td>
+            </tr>
+          </tfoot>
         </table>
       </div>
     </section>
