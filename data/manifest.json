@@ -2,29 +2,29 @@
   "schemaVersion": 1,
   "source": "github-actions",
   "folderId": "1nE9FB3VIGKuNMwGh5D0QVKHfMbEejxqS",
-  "syncedAt": "2026-12-08T01:06:16.298Z",
-  "syncedAtWib": "08 Des 2026, 08.06 WIB",
+  "syncedAt": "2026-12-08T01:09:30.793Z",
+  "syncedAtWib": "08 Des 2026, 08.09 WIB",
   "datasets": {
     "SA": {
       "file": "data/sa.json",
       "fileName": "SALES PLAN SA V2.xlsx",
       "fileId": "1WOKQEAescnKEW7pNzUNxWIIHWQTQr7Hx",
       "period": "Des (MTD Hari 1–7)",
-      "modifiedTime": "2026-12-08T01:06:16.298Z",
-      "syncedAt": "2026-12-08T01:06:16.298Z",
-      "syncedAtWib": "08 Des 2026, 08.06 WIB",
-      "hash": "cc975aa9d37d",
-      "bytes": 335613
+      "modifiedTime": "2026-12-08T01:09:30.793Z",
+      "syncedAt": "2026-12-08T01:09:30.793Z",
+      "syncedAtWib": "08 Des 2026, 08.09 WIB",
+      "hash": "4c09bea6227a",
+      "bytes": 337251
     },
     "PV": {
       "file": "data/pv.json",
       "fileName": "SALES PLAN PV GARUT.xlsx",
       "fileId": "1CoSnVBlkmBXfiGd0BJjuE4A-L_oIoGEV",
       "period": "Des 2026 (MTD Hari 1–7 · W1)",
-      "modifiedTime": "2026-12-08T01:06:16.298Z",
-      "syncedAt": "2026-12-08T01:06:16.298Z",
-      "syncedAtWib": "08 Des 2026, 08.06 WIB",
-      "hash": "a4934bde75c4",
+      "modifiedTime": "2026-12-08T01:09:30.793Z",
+      "syncedAt": "2026-12-08T01:09:30.793Z",
+      "syncedAtWib": "08 Des 2026, 08.09 WIB",
+      "hash": "9224be9c9923",
       "bytes": 860011
     },
     "MF": {
@@ -32,10 +32,10 @@
       "fileName": "REPORT ST & MANFEE DESEMBER.xlsx",
       "fileId": "1mGf9ayNfsK7DIWQx_oXDY6c0J3MGCmSv",
       "period": "Update 7 Desember 2026",
-      "modifiedTime": "2026-12-08T01:06:16.298Z",
-      "syncedAt": "2026-12-08T01:06:16.298Z",
-      "syncedAtWib": "08 Des 2026, 08.06 WIB",
-      "hash": "a5d714b61e1f",
+      "modifiedTime": "2026-12-08T01:09:30.793Z",
+      "syncedAt": "2026-12-08T01:09:30.793Z",
+      "syncedAtWib": "08 Des 2026, 08.09 WIB",
+      "hash": "0a62772eaa17",
       "bytes": 137934
     }
   }
