@@ -377,6 +377,32 @@
     .rank-2 { background: color-mix(in srgb, var(--chart-2) 18%, transparent); color: var(--chart-2); border: 1px solid color-mix(in srgb, var(--chart-2) 38%, transparent); }
     .rank-3 { background: color-mix(in srgb, var(--chart-4) 18%, transparent); color: var(--chart-4); border: 1px solid color-mix(in srgb, var(--chart-4) 38%, transparent); }
     .rank-n { background: var(--secondary); color: var(--muted-foreground); }
+
+    /* Management Fee Deck Screenshot Report & Clean Fullscreen Mode */
+    .mf-deck-tint { background: color-mix(in srgb, var(--primary) 9%, var(--card)); }
+    .mf-deck-border-tint { border-color: color-mix(in srgb, var(--primary) 35%, var(--border)); }
+    .mf-deck-track { background: color-mix(in srgb, var(--border) 70%, transparent); }
+    body.mf-deck-fullscreen #app-sidebar,
+    body.mf-deck-fullscreen header.exec-topbar,
+    body.mf-deck-fullscreen #portal-footer,
+    body.mf-deck-fullscreen #mf-deck-control-bar {
+      display: none !important;
+    }
+    body.mf-deck-fullscreen #mf-deck-exit-bar {
+      display: flex !important;
+    }
+    body.mf-deck-fullscreen #portal-workspace-wrap {
+      max-width: 1180px;
+      padding-top: 12px;
+      padding-bottom: 16px;
+    }
+    @media print {
+      #app-sidebar, header.exec-topbar, #portal-footer, #mf-deck-control-bar, #mf-deck-exit-bar {
+        display: none !important;
+      }
+      #portal-workspace-wrap { max-width: 100% !important; padding: 0 !important; }
+      #mf-deck-canvas { box-shadow: none !important; border-radius: 0 !important; }
+    }
   </style>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
@@ -438,7 +464,20 @@
 
     <!-- Right Main Workspace -->
     <div class="flex-1 min-w-0 flex flex-col">
-      <div class="max-w-7xl w-full mx-auto px-3 sm:px-5 lg:px-6 py-4 space-y-4 min-w-0 flex-1">
+      <div id="portal-workspace-wrap" class="max-w-7xl w-full mx-auto px-3 sm:px-5 lg:px-6 py-4 space-y-4 min-w-0 flex-1">
+
+        <!-- Floating Exit Bar (Visible only in MF Deck Fullscreen Screenshot Mode) -->
+        <div id="mf-deck-exit-bar" class="hidden flex-wrap items-center justify-between gap-2 pb-1">
+          <span class="text-xs text-[var(--muted-foreground)]">Mode Fullscreen Screenshot aktif — tekan <strong>Esc</strong> atau klik tombol di kanan untuk kembali ke portal</span>
+          <div class="flex items-center gap-2">
+            <button id="mf-deck-fs-png-btn" type="button" onclick="downloadMfDeckPng()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer">
+              Download PNG HD
+            </button>
+            <button id="mf-deck-exit-btn" type="button" onclick="setMfDeckFullscreen(false)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--secondary)] transition cursor-pointer">
+              ✕ Kembali ke Portal
+            </button>
+          </div>
+        </div>
 
         <!-- Executive Top Bar + Filter Strip -->
         <header class="exec-topbar bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
@@ -487,6 +526,10 @@
               <button id="btn-theme-toggle" type="button" class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] transition" title="Ganti Tema Terang / Gelap">
                 <span id="theme-label">Dark Mode</span>
               </button>
+              <button id="btn-mf-deck-quick" type="button" class="hidden items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-[var(--primary)] text-[var(--primary)] bg-[var(--background)] hover:bg-[var(--accent)] transition cursor-pointer" title="Buka Deck Screenshot Report Management Fee">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
+                <span>Deck Report</span>
+              </button>
               <button id="btn-export-csv" type="button" class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition">
                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg>
                 Export CSV
@@ -518,7 +561,7 @@
         <main id="main-view" class="space-y-4 min-w-0"></main>
 
         <!-- Footer -->
-        <footer class="text-xs text-[var(--muted-foreground)] flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
+        <footer id="portal-footer" class="text-xs text-[var(--muted-foreground)] flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
           <span id="footer-source">Sumber data: <code>SALES PLAN SA V2.xlsx</code> &middot; Folder Sync: <a href="https://drive.google.com/drive/u/0/folders/1nE9FB3VIGKuNMwGh5D0QVKHfMbEejxqS" target="_blank" rel="noopener" class="text-[var(--link)] underline">BEKASI BARU (Google Drive)</a></span>
           <span id="toast-msg" class="text-[var(--success)] font-medium opacity-0 transition-opacity"></span>
         </footer>
@@ -1318,6 +1361,10 @@ const state = {
   mfSfSort: "tot4",
   mfSfSearch: "",
   mfPjpStatus: "ALL", // ALL | IN | NEAR | ZERO
+  mfDeckSort: "fee", // fee | ach
+  mfDeckFormat: "full", // full | short
+  mfDeckIncludeNonTap: true,
+  mfDeckFullscreen: false,
   sfRole: "ALL", // SA: ALL | SF | DS ; PV: ALL | SF | PARETO
   pvSfView: "weekly", // weekly | denom
   sfSearch: "",
@@ -1512,10 +1559,11 @@ function getSidebarMenus(mode) {
     const sfCnt = MF_DATA ? MF_DATA.sfs.filter(s => s.sf !== "NON SF").length : 22;
     const outCnt = MF_DATA ? MF_DATA.outlets.length : 1415;
     return [
-      { id: "overview", label: "WOK & Skema 4 Tier",   icon: "M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z" },
+      { id: "overview", label: "WOK & Skema 4 Tier",     icon: "M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z" },
       { id: "sf",       label: "Perolehan Fee TAP & SF", icon: "M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6", badge: `${sfCnt}` },
-      { id: "stso",     label: "Summary Tier per SF",  icon: "M18 20V10M12 20V4M6 20v-6", badge: "4 Param" },
-      { id: "pjp",      label: "Tracking Outlet PJP",  icon: "M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2", badge: fmt(outCnt) }
+      { id: "stso",     label: "Summary Tier per SF",    icon: "M18 20V10M12 20V4M6 20v-6", badge: "4 Param" },
+      { id: "pjp",      label: "Tracking Outlet PJP",    icon: "M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2", badge: fmt(outCnt) },
+      { id: "deck",     label: "Deck Screenshot Report", icon: "M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm4 15h8m-4-3v3", badge: "Deck" }
     ];
   }
   const isPV = mode === "PV";
@@ -1691,6 +1739,11 @@ function updateModeUI() {
   const brandGrp = document.getElementById("brand-filter-group");
   const denomGrp = document.getElementById("denom-filter-group");
   const mfGrp = document.getElementById("mf-param-filter-group");
+  const deckQuickBtn = document.getElementById("btn-mf-deck-quick");
+  if (deckQuickBtn) {
+    deckQuickBtn.classList.toggle("hidden", !isMF);
+    deckQuickBtn.classList.toggle("inline-flex", isMF);
+  }
   if (isMF) {
     if (secLbl) secLbl.textContent = "Parameter:";
     if (brandGrp) { brandGrp.classList.add("hidden"); brandGrp.classList.remove("flex"); }
@@ -1727,6 +1780,7 @@ function updateModeUI() {
 function switchMode(newMode) {
   const mode = (newMode === "PV" || newMode === "MF") ? newMode : "SA";
   if (state.mode === mode && DATASETS[mode]) return;
+  if (state.mfDeckFullscreen) setMfDeckFullscreen(false, true);
   state.mode = mode;
   state.modeError = "";
   localStorage.setItem("sales_plan_active_mode", mode);
@@ -2034,6 +2088,22 @@ async function initChrome() {
     });
   }
 
+  const mfDeckQuickBtn = document.getElementById("btn-mf-deck-quick");
+  if (mfDeckQuickBtn) {
+    mfDeckQuickBtn.addEventListener("click", () => {
+      if (state.mode !== "MF") return;
+      if (state.tab === "deck") {
+        setMfDeckFullscreen(!state.mfDeckFullscreen);
+      } else {
+        switchTab("deck");
+      }
+    });
+  }
+
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && state.mfDeckFullscreen) setMfDeckFullscreen(false);
+  });
+
   document.getElementById("btn-export-csv").addEventListener("click", () => {
     if (state.mode === "MF") exportMfActionCSV();
     else if (state.mode === "PV") exportPvActionCSV();
@@ -2054,6 +2124,7 @@ async function initChrome() {
 }
 
 function switchTab(tab) {
+  if (tab !== "deck" && state.mfDeckFullscreen) setMfDeckFullscreen(false, true);
   state.tab = tab;
   updateHeaderMeta();
   render();
@@ -8432,10 +8503,903 @@ function applyParsedDataset(ds, mode = state.mode) {
 }
 
 /* ============================================================================
+   MANAGEMENT FEE — DECK SCREENSHOT REPORT (LIVE DATA + FULLSCREEN + PNG HD)
+   ============================================================================ */
+function setMfDeckFullscreen(on, silent = false) {
+  state.mfDeckFullscreen = !!on;
+  document.body.classList.toggle("mf-deck-fullscreen", state.mfDeckFullscreen);
+  if (state.mfDeckFullscreen && (state.mode !== "MF" || state.tab !== "deck")) {
+    state.tab = "deck";
+    updateHeaderMeta();
+  }
+  if (!silent) render();
+}
+
+function mfDeckFmtRp(val, { signed = false, forceShort = false } = {}) {
+  const n = Number(val) || 0;
+  const abs = Math.abs(n);
+  const sign = n < 0 ? "-" : (signed && n > 0 ? "+" : "");
+  if (forceShort || state.mfDeckFormat === "short") {
+    if (abs >= 1e9) return sign + "Rp " + fmtDec(abs / 1e9, 2) + " M";
+    if (abs >= 1e6) return sign + "Rp " + fmtDec(abs / 1e6, 2) + " Jt";
+    if (abs >= 1e3) return sign + "Rp " + Math.round(abs / 1e3) + " Rb";
+    return sign + "Rp " + fmt(abs);
+  }
+  return sign + "Rp " + fmt(abs);
+}
+
+function mfDeckAchTone(ach) {
+  if (ach >= 40) return { bar: "var(--success)", text: "text-[var(--success)]", badge: "badge-ok" };
+  if (ach >= 25) return { bar: "var(--warning)", text: "text-[var(--warning)]", badge: "badge-warn" };
+  return { bar: "var(--error)", text: "text-[var(--error)]", badge: "badge-err" };
+}
+
+function mfDeckGetContext(ds) {
+  const rows = ds.divisiRows || [];
+  const emptyRow = (div, isTotal = false) => ({ div, nodinOct: 0, tgt: 0, mtd: 0, ach: 0, gr: 0, gap: 0, h1: 0, add: 0, isTotal });
+  const mob = rows.find(r => String(r.div || "").toUpperCase() === "MOBILE") || rows[0] || emptyRow("Mobile");
+  const hh  = rows.find(r => String(r.div || "").toUpperCase() === "HH") || rows[1] || emptyRow("HH");
+  const wok = rows.find(r => r.isTotal) || rows.find(r => String(r.div || "").toUpperCase().includes("WOK")) || rows[rows.length - 1] || emptyRow("WOK GARUT", true);
+
+  const allTaps = (ds.taps || []).map(t => {
+    const saOa  = Number(t.sa?.[1]) || 0;
+    const saFee = Number(t.sa?.[4]) || 0;
+    const vfOa  = Number(t.vf?.[1]) || 0;
+    const vfFee = Number(t.vf?.[4]) || 0;
+    const oaOa  = Number(t.oa?.[1]) || 0;
+    const oaFee = Number(t.oa?.[5]) || 0;
+    const omOa  = Number(t.om?.[1]) || 0;
+    const omFee = Number(t.om?.[3]) || 0;
+    const tot4   = Number(t.tot4) || (saFee + vfFee + oaFee + omFee);
+    const totTgt = Number(t.totTgt) || ((Number(t.sa?.[3]) || 0) + (Number(t.vf?.[3]) || 0) + (Number(t.oa?.[4]) || 0));
+    const ach = totTgt > 0 ? (tot4 / totTgt) * 100 : 0;
+    const isNonTap = String(t.tap || "").toUpperCase().includes("NON");
+    return {
+      tap: t.tap || "-",
+      spv: t.spv || "-",
+      pjp: Number(t.pjp) || 0,
+      saOa, saFee, vfOa, vfFee, oaOa, oaFee, omOa, omFee,
+      tot4, totTgt, ach, isNonTap
+    };
+  });
+
+  const taps = allTaps
+    .filter(t => state.mfDeckIncludeNonTap || !t.isNonTap)
+    .sort((a, b) => state.mfDeckSort === "ach" ? (b.ach - a.ach) : (b.tot4 - a.tot4));
+
+  const sumAll = k => allTaps.reduce((s, t) => s + (t[k] || 0), 0);
+  const mobAllTotal = sumAll("tot4");
+  const totalPjpAll = sumAll("pjp");
+  const params = [
+    { name: "ST SA (4 Tier)",         fee: sumAll("saFee"), oa: sumAll("saOa"), color: "var(--chart-1)" },
+    { name: "ST VF (4 Tier)",         fee: sumAll("vfFee"), oa: sumAll("vfOa"), color: "var(--chart-2)" },
+    { name: "OA DigiPOS (7 Tier)",    fee: sumAll("oaFee"), oa: sumAll("oaOa"), color: "var(--chart-3)" },
+    { name: "Omset DigiPOS (3 Tier)", fee: sumAll("omFee"), oa: sumAll("omOa"), color: "var(--chart-4)" }
+  ];
+
+  const activeTaps = allTaps.filter(t => !t.isNonTap);
+  const pool = activeTaps.length ? activeTaps : allTaps;
+  const topFee = [...pool].sort((a, b) => b.tot4 - a.tot4)[0] || null;
+  const topAch = [...pool].sort((a, b) => b.ach - a.ach)[0] || null;
+  const lowAch = [...pool].sort((a, b) => a.ach - b.ach)[0] || null;
+
+  return { wok, mob, hh, allTaps, taps, params, mobAllTotal, totalPjpAll, topFee, topAch, lowAch };
+}
+
+function renderMfDeckReport() {
+  const ds = MF_DATA;
+  if (!ds) return "";
+  const ctx = mfDeckGetContext(ds);
+  const { wok, mob, hh, taps, params, mobAllTotal, totalPjpAll, topFee, topAch, lowAch } = ctx;
+
+  const totPjp = taps.reduce((s, t) => s + t.pjp, 0);
+  const totSa  = taps.reduce((s, t) => s + t.saFee, 0);
+  const totVf  = taps.reduce((s, t) => s + t.vfFee, 0);
+  const totOa  = taps.reduce((s, t) => s + t.oaFee, 0);
+  const totOm  = taps.reduce((s, t) => s + t.omFee, 0);
+  const tot4   = taps.reduce((s, t) => s + t.tot4, 0);
+  const totTgt = taps.reduce((s, t) => s + t.totTgt, 0);
+  const totAch = totTgt > 0 ? (tot4 / totTgt) * 100 : 0;
+
+  const updateDate = ds.meta?.updateDate || ds.meta?.period || "Update Terbaru";
+  const lastUpdated = ds.meta?.lastUpdated || "Live Drive";
+  const sourceFile = ds.meta?.sourceFile || "REPORT ST & MANFEE DESEMBER.xlsx";
+  const wokShareBase = wok.mtd > 0 ? wok.mtd : 1;
+
+  const segBtn = active =>
+    "px-2.5 py-1 rounded-md font-medium transition cursor-pointer " +
+    (active ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]");
+
+  const summaryCards = [
+    { r: wok, title: `SUMMARY ${String(wok.div || "WOK GARUT").toUpperCase()}`, code: "Σ", sub: "Konsolidasi Mobile + HH", share: "100,0% Total WOK", boxCls: "div-kpi div-kpi-pri", accent: "var(--primary)", iconCls: "bg-[var(--primary)] text-[var(--primary-foreground)]" },
+    { r: mob, title: "SUMMARY MOBILE", code: "MB", sub: "4 Parameter Tier", share: "Share " + fmtPct((mob.mtd / wokShareBase) * 100) + " WOK", boxCls: "div-kpi", accent: "var(--chart-1)", iconCls: "badge-info" },
+    { r: hh,  title: "SUMMARY HH", code: "HH", sub: "Divisi Home / IndiHome", share: "Share " + fmtPct((hh.mtd / wokShareBase) * 100) + " WOK", boxCls: "div-kpi", accent: "var(--chart-2)", iconCls: "badge-c2" }
+  ];
+
+  const divOrdered = [mob, hh, wok];
+  const totTone = mfDeckAchTone(totAch);
+  const wokTone = mfDeckAchTone(wok.ach);
+
+  return `
+    <!-- Deck Report Control Bar (Auto-hidden in Fullscreen & Print) -->
+    <section id="mf-deck-control-bar" class="exec-card px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="space-y-0.5 min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 class="text-sm font-bold text-[var(--foreground)]">Deck Screenshot Report — Management Fee</h2>
+          <span class="text-xs px-2 py-0.5 rounded-full badge-info font-semibold">1-Screen Report</span>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)]">
+          Siap capture 1 layar untuk WhatsApp / presentasi · Klik <strong>Download PNG HD</strong> atau <strong>Mode Fullscreen</strong> untuk tampilan bersih.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="inline-flex items-center rounded-lg border border-[var(--border)] bg-[var(--background)] p-0.5 text-xs">
+          <button type="button" onclick="state.mfDeckSort='fee'; render()" class="${segBtn(state.mfDeckSort === "fee")}">Urut Fee</button>
+          <button type="button" onclick="state.mfDeckSort='ach'; render()" class="${segBtn(state.mfDeckSort === "ach")}">Urut Ach %</button>
+        </div>
+
+        <div class="inline-flex items-center rounded-lg border border-[var(--border)] bg-[var(--background)] p-0.5 text-xs">
+          <button type="button" onclick="state.mfDeckFormat='full'; render()" class="${segBtn(state.mfDeckFormat === "full")}">Rp Penuh</button>
+          <button type="button" onclick="state.mfDeckFormat='short'; render()" class="${segBtn(state.mfDeckFormat === "short")}">Ringkas Jt</button>
+        </div>
+
+        <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs cursor-pointer select-none">
+          <input type="checkbox" ${state.mfDeckIncludeNonTap ? "checked" : ""} onchange="state.mfDeckIncludeNonTap=this.checked; render()" class="accent-[var(--primary)] cursor-pointer" />
+          <span>NON TAP</span>
+        </label>
+
+        <button type="button" onclick="setMfDeckFullscreen(true)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--primary)] text-[var(--primary)] bg-[var(--background)] hover:bg-[var(--accent)] transition cursor-pointer">
+          <span>Mode Fullscreen</span>
+        </button>
+
+        <button type="button" onclick="downloadMfDeckPng()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg>
+          <span>Download PNG HD</span>
+        </button>
+
+        <button type="button" onclick="window.print()" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-85 transition cursor-pointer">
+          <span>PDF</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- SCREENSHOT-READY EXECUTIVE DECK CANVAS -->
+    <section id="mf-deck-canvas" class="exec-card exec-card-accent overflow-hidden">
+
+      <!-- Deck Banner Header -->
+      <div class="px-4 sm:px-6 pt-4 pb-4 border-b border-[var(--border)] mf-deck-tint">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div class="space-y-1.5 min-w-0">
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span class="px-2.5 py-0.5 rounded-full font-bold tracking-wide bg-[var(--primary)] text-[var(--primary-foreground)]">
+                WOK GARUT · MANAGEMENT FEE
+              </span>
+              <span class="px-2.5 py-0.5 rounded-full font-semibold bg-[var(--card)] border border-[var(--border)]">
+                Update ${escHtml(updateDate)}
+              </span>
+              <span class="text-[var(--muted-foreground)] font-medium">
+                Sync: ${escHtml(lastUpdated)}
+              </span>
+            </div>
+            <h2 class="text-lg sm:text-xl font-bold tracking-tight text-[var(--foreground)] leading-snug">
+              EXECUTIVE DECK REPORT — MANAGEMENT FEE WOK GARUT
+            </h2>
+            <p class="text-xs text-[var(--muted-foreground)]">
+              Konsolidasi Summary WOK Garut, Summary Mobile (4 Parameter Tier), Summary HH &amp; Pencapaian per TAP
+            </p>
+          </div>
+
+          <!-- Hero MTD Callout -->
+          <div class="shrink-0 bg-[var(--card)] border mf-deck-border-tint rounded-xl px-4 py-3 flex items-center gap-4">
+            <div>
+              <div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Total Realisasi MTD</div>
+              <div class="text-xl sm:text-2xl font-extrabold tabular-nums text-[var(--primary)] leading-tight mt-0.5">${mfDeckFmtRp(wok.mtd)}</div>
+              <div class="text-xs text-[var(--muted-foreground)] tabular-nums mt-0.5">Target ${mfDeckFmtRp(wok.tgt)}</div>
+            </div>
+            <div class="h-10 w-px bg-[var(--border)]"></div>
+            <div class="text-right space-y-1">
+              <div class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold tabular-nums ${wokTone.badge}">
+                Ach ${fmtPct(wok.ach)}
+              </div>
+              <div class="text-xs font-bold tabular-nums text-[var(--success)]">
+                ${mfDeckFmtRp(wok.add, { signed: true })} H-1
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-4 sm:p-6 space-y-5">
+
+        <!-- 1. SUMMARY WOK GARUT | SUMMARY MOBILE | SUMMARY HH -->
+        <div class="space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <h3 class="font-bold uppercase tracking-wider text-[var(--muted-foreground)]">1. Summary WOK Garut, Summary Mobile &amp; Summary HH</h3>
+            <span class="text-[var(--muted-foreground)]">SUMMARY CLUSTER · Kolom N–V</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+            ${summaryCards.map(c => {
+              const tone = mfDeckAchTone(c.r.ach);
+              const addPct = c.r.h1 > 0 ? (c.r.add / c.r.h1) * 100 : 0;
+              return `
+                <article class="${c.boxCls} p-4 flex flex-col justify-between gap-3">
+                  <div class="space-y-2.5">
+                    <div class="flex items-start justify-between gap-2 text-xs">
+                      <div class="flex items-center gap-2 min-w-0">
+                        <span class="w-7 h-7 rounded-lg shrink-0 flex items-center justify-center font-bold text-xs ${c.iconCls}">${c.code}</span>
+                        <div class="min-w-0">
+                          <div class="font-bold text-[var(--foreground)] truncate">${escHtml(c.title)}</div>
+                          <div class="text-[var(--muted-foreground)] truncate">${c.sub}</div>
+                        </div>
+                      </div>
+                      <span class="px-2 py-0.5 rounded-full font-bold tabular-nums shrink-0 ${tone.badge}">${fmtPct(c.r.ach)}</span>
+                    </div>
+                    <div>
+                      <div class="text-xs text-[var(--muted-foreground)]">Realisasi MTD</div>
+                      <div class="text-xl font-extrabold tabular-nums tracking-tight mt-0.5">${mfDeckFmtRp(c.r.mtd)}</div>
+                    </div>
+                    <div class="space-y-1">
+                      <div class="h-2 w-full rounded-full overflow-hidden mf-deck-track">
+                        <div class="h-full rounded-full" style="width:${Math.max(4, Math.min(100, c.r.ach))}%; background:${c.accent};"></div>
+                      </div>
+                      <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)] tabular-nums">
+                        <span>Target: <strong class="text-[var(--foreground)]">${mfDeckFmtRp(c.r.tgt)}</strong></span>
+                        <span>${c.share}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="pt-2.5 border-t border-[var(--border)] grid grid-cols-2 gap-2 text-xs tabular-nums">
+                    <div>
+                      <div class="text-[var(--muted-foreground)]">Penambahan H-1</div>
+                      <div class="font-bold text-[var(--success)] mt-0.5">${mfDeckFmtRp(c.r.add, { signed: true })} <span class="font-normal text-[var(--muted-foreground)]">(+${fmtDec(addPct, 1)}%)</span></div>
+                    </div>
+                    <div class="text-right">
+                      <div class="text-[var(--muted-foreground)]">Gap to Target</div>
+                      <div class="font-semibold text-[var(--error)] mt-0.5">${mfDeckFmtRp(c.r.gap)}</div>
+                    </div>
+                  </div>
+                </article>
+              `;
+            }).join("")}
+          </div>
+        </div>
+
+        <!-- 2. DETAIL KONSOLIDASI DIVISI (SUMMARY CLUSTER) -->
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <h3 class="font-bold uppercase tracking-wider text-[var(--muted-foreground)]">2. Detail Konsolidasi Divisi (Summary Cluster)</h3>
+            <span class="text-[var(--muted-foreground)]">Baseline: Simulasi Nov</span>
+          </div>
+          <div class="exec-table-wrap">
+            <table class="exec-table min-w-[780px]">
+              <thead>
+                <tr>
+                  <th class="text-left">Divisi</th>
+                  <th class="text-right">Simulasi Nov</th>
+                  <th class="text-right">Target Fee</th>
+                  <th class="text-right col-kpi">Realisasi MTD</th>
+                  <th class="text-left min-w-[125px]">Ach %</th>
+                  <th class="text-right">Growth</th>
+                  <th class="text-right">Gap Target</th>
+                  <th class="text-right">MTD H-1</th>
+                  <th class="text-right">Penambahan</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${divOrdered.map(r => {
+                  const tone = mfDeckAchTone(r.ach);
+                  const share = (r.mtd / wokShareBase) * 100;
+                  return `
+                    <tr class="${r.isTotal ? "row-total" : "row-hover"}">
+                      <td class="whitespace-nowrap">
+                        <span class="font-bold text-[var(--foreground)]">${r.isTotal ? escHtml(r.div) + " (TOTAL)" : escHtml(r.div)}</span>
+                        ${!r.isTotal ? `<span class="text-[var(--muted-foreground)] ml-1 tabular-nums">(${fmtPct(share)})</span>` : ""}
+                      </td>
+                      <td class="text-right tabular-nums text-[var(--muted-foreground)] whitespace-nowrap">${mfDeckFmtRp(r.nodinOct)}</td>
+                      <td class="text-right tabular-nums whitespace-nowrap">${mfDeckFmtRp(r.tgt)}</td>
+                      <td class="text-right tabular-nums font-bold text-[var(--primary)] col-kpi whitespace-nowrap">${mfDeckFmtRp(r.mtd)}</td>
+                      <td class="whitespace-nowrap">
+                        <div class="flex items-center gap-2">
+                          <span class="font-bold tabular-nums w-12 ${tone.text}">${fmtPct(r.ach)}</span>
+                          <div class="flex-1 h-1.5 rounded-full overflow-hidden mf-deck-track min-w-[52px]">
+                            <div class="h-full rounded-full" style="width:${Math.max(4, Math.min(100, r.ach))}%; background:${tone.bar};"></div>
+                          </div>
+                        </div>
+                      </td>
+                      <td class="text-right tabular-nums ${r.gr >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"} whitespace-nowrap">${fmtPct(r.gr, true)}</td>
+                      <td class="text-right tabular-nums text-[var(--error)] whitespace-nowrap">${mfDeckFmtRp(r.gap)}</td>
+                      <td class="text-right tabular-nums text-[var(--muted-foreground)] whitespace-nowrap">${mfDeckFmtRp(r.h1)}</td>
+                      <td class="text-right tabular-nums font-bold text-[var(--success)] whitespace-nowrap">${mfDeckFmtRp(r.add, { signed: true })}</td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 3. KOMPOSISI 4 PARAMETER DIVISI MOBILE -->
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2">
+              <span class="font-bold uppercase tracking-wider text-[var(--foreground)]">3. Komposisi 4 Parameter Divisi Mobile</span>
+              <span class="px-2 py-0.5 rounded-full font-semibold tabular-nums badge-info">Total ${mfDeckFmtRp(mobAllTotal)}</span>
+            </div>
+            <span class="text-[var(--muted-foreground)] tabular-nums">${fmt(totalPjpAll)} Outlet PJP</span>
+          </div>
+          <div class="h-2.5 w-full rounded-full overflow-hidden flex gap-0.5 mf-deck-track">
+            ${params.map(p => `<div style="width:${(mobAllTotal > 0 ? (p.fee / mobAllTotal) * 100 : 0).toFixed(2)}%; background:${p.color};" title="${p.name}"></div>`).join("")}
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+            ${params.map(p => `
+              <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 py-2.5 space-y-1">
+                <div class="flex items-center justify-between gap-2 text-xs">
+                  <span class="flex items-center gap-1.5 font-semibold truncate">
+                    <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:${p.color};"></span>
+                    <span class="truncate">${p.name}</span>
+                  </span>
+                  <span class="font-bold tabular-nums text-[var(--muted-foreground)] shrink-0">${fmtPct(mobAllTotal > 0 ? (p.fee / mobAllTotal) * 100 : 0)}</span>
+                </div>
+                <div class="flex items-baseline justify-between gap-2 tabular-nums">
+                  <span class="text-sm font-extrabold">${mfDeckFmtRp(p.fee)}</span>
+                  <span class="text-xs text-[var(--muted-foreground)]">${fmt(p.oa)} OA tier</span>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+
+        <!-- 4. PENCAPAIAN MANAGEMENT FEE PER TAP -->
+        <div class="space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2">
+              <h3 class="font-bold uppercase tracking-wider text-[var(--muted-foreground)]">4. Pencapaian Management Fee Mobile per TAP</h3>
+              <span class="px-2 py-0.5 rounded-full badge-muted font-medium">${taps.length} ${state.mfDeckIncludeNonTap ? "TAP (incl. NON TAP)" : "TAP Aktif"}</span>
+            </div>
+            <span class="text-[var(--muted-foreground)]">Diurutkan berdasarkan ${state.mfDeckSort === "ach" ? "Achievement % tertinggi" : "Total Fee tertinggi"}</span>
+          </div>
+
+          <div class="exec-table-wrap">
+            <table class="exec-table min-w-[900px]">
+              <thead>
+                <tr>
+                  <th class="text-center w-12">Rank</th>
+                  <th class="text-left">TAP &amp; SPV</th>
+                  <th class="text-right">PJP</th>
+                  <th class="text-right">ST SA</th>
+                  <th class="text-right">ST VF</th>
+                  <th class="text-right">OA DigiPOS</th>
+                  <th class="text-right">Omset</th>
+                  <th class="text-right col-kpi">Total Fee</th>
+                  <th class="text-right">Target Fee</th>
+                  <th class="text-left min-w-[130px]">Ach %</th>
+                  <th class="text-right">Share</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${taps.map((t, i) => {
+                  const rank = i + 1;
+                  const tone = mfDeckAchTone(t.ach);
+                  const share = tot4 > 0 ? (t.tot4 / tot4) * 100 : 0;
+                  const rCls = rank === 1 ? "rank-1" : (rank === 2 ? "rank-2" : (rank === 3 ? "rank-3" : "rank-n"));
+                  return `
+                    <tr class="row-hover ${t.isNonTap ? "opacity-80" : ""}">
+                      <td class="text-center"><span class="rank-chip tabular-nums ${rCls}">${rank}</span></td>
+                      <td class="whitespace-nowrap">
+                        <div class="font-bold text-[var(--foreground)]">${escHtml(t.tap)}</div>
+                        <div class="text-xs text-[var(--muted-foreground)]">SPV: ${escHtml(t.spv)}</div>
+                      </td>
+                      <td class="text-right tabular-nums text-[var(--muted-foreground)]">${fmt(t.pjp)}</td>
+                      <td class="text-right tabular-nums whitespace-nowrap">${mfDeckFmtRp(t.saFee)}</td>
+                      <td class="text-right tabular-nums whitespace-nowrap">${mfDeckFmtRp(t.vfFee)}</td>
+                      <td class="text-right tabular-nums whitespace-nowrap">${mfDeckFmtRp(t.oaFee)}</td>
+                      <td class="text-right tabular-nums whitespace-nowrap">${mfDeckFmtRp(t.omFee)}</td>
+                      <td class="text-right tabular-nums font-bold text-[var(--primary)] col-kpi whitespace-nowrap">${mfDeckFmtRp(t.tot4)}</td>
+                      <td class="text-right tabular-nums text-[var(--muted-foreground)] whitespace-nowrap">${mfDeckFmtRp(t.totTgt)}</td>
+                      <td class="whitespace-nowrap">
+                        <div class="flex items-center gap-2">
+                          <span class="font-bold tabular-nums w-12 ${tone.text}">${fmtPct(t.ach)}</span>
+                          <div class="flex-1 h-1.5 rounded-full overflow-hidden mf-deck-track min-w-[52px]">
+                            <div class="h-full rounded-full" style="width:${Math.max(3, Math.min(100, t.ach))}%; background:${tone.bar};"></div>
+                          </div>
+                        </div>
+                      </td>
+                      <td class="text-right tabular-nums font-semibold whitespace-nowrap">${fmtPct(share)}</td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td class="text-center text-[var(--primary)]">Σ</td>
+                  <td class="whitespace-nowrap">TOTAL CLUSTER GARUT ${state.mfDeckIncludeNonTap ? "" : "(TAP AKTIF)"}</td>
+                  <td class="text-right tabular-nums">${fmt(totPjp)}</td>
+                  <td class="text-right tabular-nums whitespace-nowrap">${mfDeckFmtRp(totSa)}</td>
+                  <td class="text-right tabular-nums whitespace-nowrap">${mfDeckFmtRp(totVf)}</td>
+                  <td class="text-right tabular-nums whitespace-nowrap">${mfDeckFmtRp(totOa)}</td>
+                  <td class="text-right tabular-nums whitespace-nowrap">${mfDeckFmtRp(totOm)}</td>
+                  <td class="text-right tabular-nums text-[var(--primary)] col-kpi whitespace-nowrap">${mfDeckFmtRp(tot4)}</td>
+                  <td class="text-right tabular-nums whitespace-nowrap">${mfDeckFmtRp(totTgt)}</td>
+                  <td class="whitespace-nowrap">
+                    <div class="flex items-center gap-2">
+                      <span class="font-bold tabular-nums w-12 ${totTone.text}">${fmtPct(totAch)}</span>
+                      <div class="flex-1 h-1.5 rounded-full overflow-hidden mf-deck-track min-w-[52px]">
+                        <div class="h-full rounded-full" style="width:${Math.max(4, Math.min(100, totAch))}%; background:${totTone.bar};"></div>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="text-right tabular-nums whitespace-nowrap">100,0%</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+
+        <!-- 5. EXECUTIVE HIGHLIGHTS STRIP -->
+        ${topFee && topAch && lowAch ? `
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] px-3.5 py-3 space-y-1">
+            <span class="inline-flex px-2 py-0.5 rounded-md text-xs font-bold badge-info">KONTRIBUTOR TERTINGGI</span>
+            <div class="text-xs font-bold">${escHtml(topFee.tap)} (${escHtml(topFee.spv)})</div>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">Realisasi ${mfDeckFmtRp(topFee.tot4, { forceShort: true })} · Share ${fmtPct(mobAllTotal > 0 ? (topFee.tot4 / mobAllTotal) * 100 : 0)} dari total Mobile (${fmt(topFee.pjp)} PJP).</p>
+          </div>
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] px-3.5 py-3 space-y-1">
+            <span class="inline-flex px-2 py-0.5 rounded-md text-xs font-bold badge-ok">ACHIEVEMENT TERTINGGI</span>
+            <div class="text-xs font-bold">${escHtml(topAch.tap)} (${escHtml(topAch.spv)}) — ${fmtPct(topAch.ach)}</div>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">Tercapai ${mfDeckFmtRp(topAch.tot4, { forceShort: true })} dari target ${mfDeckFmtRp(topAch.totTgt, { forceShort: true })} (${fmt(topAch.pjp)} PJP).</p>
+          </div>
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] px-3.5 py-3 space-y-1">
+            <span class="inline-flex px-2 py-0.5 rounded-md text-xs font-bold badge-warn">FOKUS AKSELERASI</span>
+            <div class="text-xs font-bold">${escHtml(lowAch.tap)} (${fmtPct(lowAch.ach)}) &amp; Divisi HH (${fmtPct(hh.ach)})</div>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">${escHtml(lowAch.tap)} (${fmt(lowAch.pjp)} PJP) &amp; Divisi HH (gap ${mfDeckFmtRp(hh.gap, { forceShort: true })}) menjadi prioritas dorongan.</p>
+          </div>
+        </div>` : ""}
+      </div>
+
+      <div class="px-4 sm:px-6 py-2.5 bg-[var(--background)] border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+        <span>Sumber Data: ${escHtml(sourceFile)} · Google Drive BEKASI BARU</span>
+        <span class="font-medium">WOK Garut · Management Fee Executive Deck</span>
+      </div>
+    </section>
+  `;
+}
+
+function downloadMfDeckPng() {
+  const ds = MF_DATA;
+  if (!ds) return;
+  const ctxData = mfDeckGetContext(ds);
+  const { wok, mob, hh, taps, params, mobAllTotal } = ctxData;
+
+  const cs = getComputedStyle(document.documentElement);
+  const col = (v, fb) => (cs.getPropertyValue(v) || "").trim() || fb;
+
+  const bg      = col("--background", "#f8fafc");
+  const card    = col("--card", "#ffffff");
+  const border  = col("--border", "#cbd5e1");
+  const fg      = col("--foreground", "#0f172a");
+  const muted   = col("--muted-foreground", "#475569");
+  const primary = col("--primary", "#d91e2a");
+  const priFg   = col("--primary-foreground", "#ffffff");
+  const success = col("--success", "#15803d");
+  const warning = col("--warning", "#b45309");
+  const error   = col("--error", "#b91c1c");
+  const c1      = col("--chart-1", primary);
+  const c2      = col("--chart-2", "#1d4ed8");
+  const c3      = col("--chart-3", "#0f766e");
+  const c4      = col("--chart-4", "#b45309");
+
+  const W = 1360;
+  const tapRowH = 42;
+  const H = 980 + taps.length * tapRowH;
+  const scale = 2;
+
+  const canvas = document.createElement("canvas");
+  canvas.width = W * scale;
+  canvas.height = H * scale;
+  const ctx = canvas.getContext("2d");
+  ctx.scale(scale, scale);
+
+  const font = (size, weight = "normal") => `${weight} ${size}px ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif`;
+  const rRect = (x, y, w, h, r) => {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  };
+
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  const pad = 28;
+  const cw = W - pad * 2;
+  const ch = H - pad * 2;
+  rRect(pad, pad, cw, ch, 16);
+  ctx.fillStyle = card;
+  ctx.fill();
+  ctx.strokeStyle = border;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  ctx.save();
+  rRect(pad, pad, cw, ch, 16);
+  ctx.clip();
+  ctx.fillStyle = primary;
+  ctx.fillRect(pad, pad, cw, 7);
+  ctx.fillStyle = bg;
+  ctx.fillRect(pad, pad + 7, cw, 114);
+  ctx.strokeStyle = border;
+  ctx.beginPath();
+  ctx.moveTo(pad, pad + 121);
+  ctx.lineTo(pad + cw, pad + 121);
+  ctx.stroke();
+  ctx.restore();
+
+  const updateDate = ds.meta?.updateDate || ds.meta?.period || "Update Terbaru";
+  const lastUpdated = ds.meta?.lastUpdated || "Live Drive";
+  const sourceFile = ds.meta?.sourceFile || "REPORT ST & MANFEE DESEMBER.xlsx";
+  const wokBase = wok.mtd > 0 ? wok.mtd : 1;
+
+  const lx = pad + 28;
+  rRect(lx, pad + 22, 236, 24, 12);
+  ctx.fillStyle = primary;
+  ctx.fill();
+  ctx.fillStyle = priFg;
+  ctx.font = font(12, "700");
+  ctx.fillText("WOK GARUT · MANAGEMENT FEE", lx + 14, pad + 38);
+
+  ctx.fillStyle = muted;
+  ctx.font = font(12, "600");
+  ctx.fillText(`Update ${updateDate}  ·  Sync: ${lastUpdated}`, lx + 250, pad + 38);
+
+  ctx.fillStyle = fg;
+  ctx.font = font(22, "800");
+  ctx.fillText("EXECUTIVE DECK REPORT — MANAGEMENT FEE WOK GARUT", lx, pad + 76);
+
+  ctx.fillStyle = muted;
+  ctx.font = font(13, "400");
+  ctx.fillText("Konsolidasi Summary WOK Garut, Summary Mobile (4 Parameter Tier), Summary HH & Pencapaian per TAP", lx, pad + 100);
+
+  const hx = pad + cw - 360;
+  rRect(hx, pad + 22, 332, 82, 12);
+  ctx.fillStyle = card;
+  ctx.fill();
+  ctx.strokeStyle = primary;
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+
+  ctx.fillStyle = muted;
+  ctx.font = font(11, "700");
+  ctx.fillText("TOTAL REALISASI MTD", hx + 16, pad + 42);
+  ctx.fillStyle = primary;
+  ctx.font = font(22, "800");
+  ctx.fillText(mfDeckFmtRp(wok.mtd), hx + 16, pad + 70);
+  ctx.fillStyle = muted;
+  ctx.font = font(12, "500");
+  ctx.fillText("Target " + mfDeckFmtRp(wok.tgt), hx + 16, pad + 90);
+
+  ctx.textAlign = "right";
+  ctx.fillStyle = wok.ach >= 40 ? success : (wok.ach >= 25 ? warning : error);
+  ctx.font = font(14, "800");
+  ctx.fillText("Ach " + fmtPct(wok.ach), hx + 316, pad + 56);
+  ctx.fillStyle = success;
+  ctx.font = font(12, "700");
+  ctx.fillText(mfDeckFmtRp(wok.add, { signed: true }) + " H-1", hx + 316, pad + 82);
+  ctx.textAlign = "left";
+
+  // 1. Summary Cards
+  let y = pad + 144;
+  ctx.fillStyle = muted;
+  ctx.font = font(12, "700");
+  ctx.fillText("1. SUMMARY WOK GARUT, SUMMARY MOBILE & SUMMARY HH", lx, y);
+  y += 14;
+
+  const cardGap = 18;
+  const cardW = (cw - 56 - cardGap * 2) / 3;
+  const cardH = 158;
+  const sCards = [
+    { r: wok, title: `SUMMARY ${String(wok.div || "WOK GARUT").toUpperCase()}`, sub: "Konsolidasi Mobile + HH", share: "100,0% Total WOK", accent: primary },
+    { r: mob, title: "SUMMARY MOBILE", sub: "4 Parameter Tier", share: "Share " + fmtPct((mob.mtd / wokBase) * 100) + " WOK", accent: c1 },
+    { r: hh,  title: "SUMMARY HH", sub: "Divisi Home / IndiHome", share: "Share " + fmtPct((hh.mtd / wokBase) * 100) + " WOK", accent: c2 }
+  ];
+
+  sCards.forEach((c, idx) => {
+    const cx = lx + idx * (cardW + cardGap);
+    rRect(cx, y, cardW, cardH, 12);
+    ctx.fillStyle = bg;
+    ctx.fill();
+    ctx.strokeStyle = idx === 0 ? primary : border;
+    ctx.lineWidth = idx === 0 ? 1.5 : 1;
+    ctx.stroke();
+
+    ctx.fillStyle = fg;
+    ctx.font = font(13, "800");
+    ctx.fillText(c.title, cx + 16, y + 26);
+    ctx.fillStyle = muted;
+    ctx.font = font(12, "400");
+    ctx.fillText(c.sub, cx + 16, y + 43);
+
+    ctx.textAlign = "right";
+    ctx.fillStyle = c.r.ach >= 40 ? success : (c.r.ach >= 25 ? warning : error);
+    ctx.font = font(14, "800");
+    ctx.fillText(fmtPct(c.r.ach), cx + cardW - 16, y + 32);
+    ctx.textAlign = "left";
+
+    ctx.fillStyle = fg;
+    ctx.font = font(21, "800");
+    ctx.fillText(mfDeckFmtRp(c.r.mtd), cx + 16, y + 76);
+
+    rRect(cx + 16, y + 88, cardW - 32, 8, 4);
+    ctx.fillStyle = border;
+    ctx.fill();
+    rRect(cx + 16, y + 88, Math.max(12, ((cardW - 32) * Math.min(100, c.r.ach)) / 100), 8, 4);
+    ctx.fillStyle = c.accent;
+    ctx.fill();
+
+    ctx.fillStyle = muted;
+    ctx.font = font(12, "500");
+    ctx.fillText("Target: " + mfDeckFmtRp(c.r.tgt), cx + 16, y + 114);
+    ctx.textAlign = "right";
+    ctx.fillText(c.share, cx + cardW - 16, y + 114);
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = success;
+    ctx.font = font(12, "700");
+    ctx.fillText("H-1: " + mfDeckFmtRp(c.r.add, { signed: true }), cx + 16, y + 140);
+    ctx.textAlign = "right";
+    ctx.fillStyle = error;
+    ctx.font = font(12, "600");
+    ctx.fillText("Gap: " + mfDeckFmtRp(c.r.gap), cx + cardW - 16, y + 140);
+    ctx.textAlign = "left";
+  });
+
+  // 2. Summary Cluster Table
+  y += cardH + 28;
+  ctx.fillStyle = muted;
+  ctx.font = font(12, "700");
+  ctx.fillText("2. DETAIL KONSOLIDASI DIVISI (SUMMARY CLUSTER · BASELINE SIMULASI NOV)", lx, y);
+  y += 12;
+
+  const tw = cw - 56;
+  const divCols = [
+    { label: "DIVISI", x: lx + 14, align: "left" },
+    { label: "SIMULASI NOV", x: lx + 310, align: "right" },
+    { label: "TARGET FEE", x: lx + 455, align: "right" },
+    { label: "REALISASI MTD", x: lx + 610, align: "right" },
+    { label: "ACH %", x: lx + 705, align: "right" },
+    { label: "GROWTH", x: lx + 795, align: "right" },
+    { label: "GAP TARGET", x: lx + 950, align: "right" },
+    { label: "MTD H-1", x: lx + 1095, align: "right" },
+    { label: "PENAMBAHAN", x: lx + tw - 14, align: "right" }
+  ];
+
+  rRect(lx, y, tw, 152, 10);
+  ctx.fillStyle = card;
+  ctx.fill();
+  ctx.strokeStyle = border;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  ctx.fillStyle = bg;
+  ctx.fillRect(lx + 1, y + 1, tw - 2, 34);
+  ctx.font = font(11, "700");
+  ctx.fillStyle = muted;
+  divCols.forEach(c => { ctx.textAlign = c.align; ctx.fillText(c.label, c.x, y + 22); });
+
+  [mob, hh, wok].forEach((r, idx) => {
+    const ry = y + 36 + idx * 38;
+    if (r.isTotal) {
+      ctx.fillStyle = bg;
+      ctx.fillRect(lx + 1, ry, tw - 2, 38);
+    }
+    ctx.strokeStyle = border;
+    ctx.beginPath();
+    ctx.moveTo(lx, ry);
+    ctx.lineTo(lx + tw, ry);
+    ctx.stroke();
+
+    const ty = ry + 24;
+    const vals = [
+      { t: r.isTotal ? `${r.div} (TOTAL)` : r.div, c: fg, w: "700" },
+      { t: mfDeckFmtRp(r.nodinOct), c: muted, w: r.isTotal ? "700" : "400" },
+      { t: mfDeckFmtRp(r.tgt), c: fg, w: r.isTotal ? "700" : "500" },
+      { t: mfDeckFmtRp(r.mtd), c: primary, w: "800" },
+      { t: fmtPct(r.ach), c: r.ach >= 40 ? success : (r.ach >= 25 ? warning : error), w: "700" },
+      { t: fmtPct(r.gr, true), c: r.gr >= 0 ? success : error, w: "600" },
+      { t: mfDeckFmtRp(r.gap), c: error, w: "600" },
+      { t: mfDeckFmtRp(r.h1), c: muted, w: "500" },
+      { t: mfDeckFmtRp(r.add, { signed: true }), c: success, w: "700" }
+    ];
+    vals.forEach((v, ci) => {
+      ctx.textAlign = divCols[ci].align;
+      ctx.fillStyle = v.c;
+      ctx.font = font(12, v.w);
+      ctx.fillText(v.t, divCols[ci].x, ty);
+    });
+  });
+  ctx.textAlign = "left";
+
+  // 3. 4 Parameters Mobile Strip
+  y += 176;
+  ctx.fillStyle = muted;
+  ctx.font = font(12, "700");
+  ctx.fillText("3. KOMPOSISI 4 PARAMETER DIVISI MOBILE", lx, y);
+  y += 12;
+
+  const pColors = [c1, c2, c3, c4];
+  const pw = (tw - 36) / 4;
+  params.forEach((p, idx) => {
+    const px = lx + idx * (pw + 12);
+    rRect(px, y, pw, 66, 10);
+    ctx.fillStyle = bg;
+    ctx.fill();
+    ctx.strokeStyle = border;
+    ctx.stroke();
+
+    ctx.fillStyle = pColors[idx] || primary;
+    ctx.fillRect(px + 12, y + 14, 10, 10);
+    ctx.fillStyle = fg;
+    ctx.font = font(12, "700");
+    ctx.fillText(p.name, px + 28, y + 23);
+
+    ctx.textAlign = "right";
+    ctx.fillStyle = muted;
+    ctx.font = font(12, "700");
+    ctx.fillText(fmtPct(mobAllTotal > 0 ? (p.fee / mobAllTotal) * 100 : 0), px + pw - 12, y + 23);
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = fg;
+    ctx.font = font(16, "800");
+    ctx.fillText(mfDeckFmtRp(p.fee), px + 12, y + 50);
+
+    ctx.textAlign = "right";
+    ctx.fillStyle = muted;
+    ctx.font = font(12, "500");
+    ctx.fillText(fmt(p.oa) + " OA", px + pw - 12, y + 50);
+    ctx.textAlign = "left";
+  });
+
+  // 4. TAP Table
+  y += 92;
+  ctx.fillStyle = muted;
+  ctx.font = font(12, "700");
+  ctx.fillText(`4. PENCAPAIAN MANAGEMENT FEE MOBILE PER TAP (${taps.length} TAP · URUT ${state.mfDeckSort === "ach" ? "ACH %" : "TOTAL FEE"})`, lx, y);
+  y += 12;
+
+  const tapTableH = 38 + taps.length * tapRowH + 42;
+  rRect(lx, y, tw, tapTableH, 10);
+  ctx.fillStyle = card;
+  ctx.fill();
+  ctx.strokeStyle = border;
+  ctx.stroke();
+
+  ctx.fillStyle = bg;
+  ctx.fillRect(lx + 1, y + 1, tw - 2, 36);
+
+  const tapCols = [
+    { label: "#", x: lx + 24, align: "center" },
+    { label: "TAP & SPV", x: lx + 52, align: "left" },
+    { label: "PJP", x: lx + 295, align: "right" },
+    { label: "ST SA", x: lx + 420, align: "right" },
+    { label: "ST VF", x: lx + 540, align: "right" },
+    { label: "OA DIGIPOS", x: lx + 655, align: "right" },
+    { label: "OMSET", x: lx + 760, align: "right" },
+    { label: "TOTAL FEE", x: lx + 900, align: "right" },
+    { label: "TARGET FEE", x: lx + 1035, align: "right" },
+    { label: "ACH %", x: lx + 1140, align: "right" },
+    { label: "SHARE", x: lx + tw - 14, align: "right" }
+  ];
+  ctx.fillStyle = muted;
+  ctx.font = font(11, "700");
+  tapCols.forEach(c => { ctx.textAlign = c.align; ctx.fillText(c.label, c.x, y + 23); });
+
+  const totPjp = taps.reduce((s, t) => s + t.pjp, 0);
+  const totSa  = taps.reduce((s, t) => s + t.saFee, 0);
+  const totVf  = taps.reduce((s, t) => s + t.vfFee, 0);
+  const totOa  = taps.reduce((s, t) => s + t.oaFee, 0);
+  const totOm  = taps.reduce((s, t) => s + t.omFee, 0);
+  const tot4   = taps.reduce((s, t) => s + t.tot4, 0);
+  const totTgt = taps.reduce((s, t) => s + t.totTgt, 0);
+  const totAch = totTgt > 0 ? (tot4 / totTgt) * 100 : 0;
+
+  taps.forEach((t, idx) => {
+    const ry = y + 38 + idx * tapRowH;
+    ctx.strokeStyle = border;
+    ctx.beginPath();
+    ctx.moveTo(lx, ry);
+    ctx.lineTo(lx + tw, ry);
+    ctx.stroke();
+
+    const share = tot4 > 0 ? (t.tot4 / tot4) * 100 : 0;
+    ctx.textAlign = "center";
+    ctx.fillStyle = idx === 0 ? primary : fg;
+    ctx.font = font(12, "800");
+    ctx.fillText(String(idx + 1), tapCols[0].x, ry + 26);
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = fg;
+    ctx.font = font(12, "700");
+    ctx.fillText(t.tap, tapCols[1].x, ry + 18);
+    ctx.fillStyle = muted;
+    ctx.font = font(11, "400");
+    ctx.fillText("SPV: " + t.spv, tapCols[1].x, ry + 34);
+
+    const rowVals = [
+      { idx: 2, t: fmt(t.pjp), c: muted, w: "500" },
+      { idx: 3, t: mfDeckFmtRp(t.saFee), c: fg, w: "500" },
+      { idx: 4, t: mfDeckFmtRp(t.vfFee), c: fg, w: "500" },
+      { idx: 5, t: mfDeckFmtRp(t.oaFee), c: fg, w: "500" },
+      { idx: 6, t: mfDeckFmtRp(t.omFee), c: fg, w: "500" },
+      { idx: 7, t: mfDeckFmtRp(t.tot4), c: primary, w: "800" },
+      { idx: 8, t: mfDeckFmtRp(t.totTgt), c: muted, w: "500" },
+      { idx: 9, t: fmtPct(t.ach), c: t.ach >= 40 ? success : (t.ach >= 25 ? warning : error), w: "800" },
+      { idx: 10, t: fmtPct(share), c: fg, w: "600" }
+    ];
+    rowVals.forEach(rv => {
+      ctx.textAlign = tapCols[rv.idx].align;
+      ctx.fillStyle = rv.c;
+      ctx.font = font(12, rv.w);
+      ctx.fillText(rv.t, tapCols[rv.idx].x, ry + 26);
+    });
+  });
+
+  // Footer Row
+  const fy = y + 38 + taps.length * tapRowH;
+  ctx.fillStyle = bg;
+  ctx.fillRect(lx + 1, fy, tw - 2, 41);
+  ctx.strokeStyle = primary;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(lx, fy);
+  ctx.lineTo(lx + tw, fy);
+  ctx.stroke();
+
+  const fVals = [
+    { idx: 0, t: "Σ", c: primary },
+    { idx: 1, t: "TOTAL CLUSTER GARUT" + (state.mfDeckIncludeNonTap ? "" : " (TAP AKTIF)"), c: fg },
+    { idx: 2, t: fmt(totPjp), c: fg },
+    { idx: 3, t: mfDeckFmtRp(totSa), c: fg },
+    { idx: 4, t: mfDeckFmtRp(totVf), c: fg },
+    { idx: 5, t: mfDeckFmtRp(totOa), c: fg },
+    { idx: 6, t: mfDeckFmtRp(totOm), c: fg },
+    { idx: 7, t: mfDeckFmtRp(tot4), c: primary },
+    { idx: 8, t: mfDeckFmtRp(totTgt), c: fg },
+    { idx: 9, t: fmtPct(totAch), c: totAch >= 40 ? success : (totAch >= 25 ? warning : error) },
+    { idx: 10, t: "100,0%", c: fg }
+  ];
+  fVals.forEach(fv => {
+    ctx.textAlign = tapCols[fv.idx].align;
+    ctx.fillStyle = fv.c;
+    ctx.font = font(12, "800");
+    ctx.fillText(fv.t, tapCols[fv.idx].x, fy + 26);
+  });
+
+  // Bottom Slide Footer
+  ctx.textAlign = "left";
+  ctx.fillStyle = muted;
+  ctx.font = font(12, "500");
+  ctx.fillText(`Sumber Data: ${sourceFile} · Google Drive BEKASI BARU`, lx, pad + ch - 18);
+  ctx.textAlign = "right";
+  ctx.fillText("WOK Garut · Management Fee Executive Deck", pad + cw - 28, pad + ch - 18);
+
+  const safeDate = String(updateDate).replace(/[^a-zA-Z0-9]+/g, "_");
+  const a = document.createElement("a");
+  a.download = `Deck_Report_Manfee_WOK_Garut_${safeDate}.png`;
+  a.href = canvas.toDataURL("image/png");
+  a.click();
+  toast("Deck Report PNG HD berhasil diunduh!");
+}
+
+/* ============================================================================
    MAIN RENDER LOOP (TRI-MODE: SA, PV & MANAGEMENT FEE)
    ============================================================================ */
 function render() {
   window.__chartTips = [];
+  const gf = document.getElementById("global-filters");
+  if (gf) gf.style.display = (state.mode === "MF" && state.tab === "deck") ? "none" : "";
   const main = document.getElementById("main-view");
   if (state.mode === "MF") {
     if (!MF_DATA) { main.innerHTML = ""; return; }
@@ -8443,6 +9407,7 @@ function render() {
     else if (state.tab === "sf") main.innerHTML = renderMfSfTap();
     else if (state.tab === "stso") main.innerHTML = renderMfSummaryTier();
     else if (state.tab === "pjp") main.innerHTML = renderMfPjpTracking();
+    else if (state.tab === "deck") main.innerHTML = renderMfDeckReport();
     else main.innerHTML = renderMfOverview();
     return;
   }
