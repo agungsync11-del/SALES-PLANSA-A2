@@ -8969,7 +8969,8 @@ function downloadMfDeckPng() {
   const ds = MF_DATA;
   if (!ds) return;
   const ctxData = mfDeckGetContext(ds);
-  const { wok, mob, hh, taps, params, mobAllTotal } = ctxData;
+  const { wok, mob, hh, taps, params, mobAllTotal, topFee, topAch, lowAch } = ctxData;
+  const hasHighlights = !!(topFee && topAch && lowAch);
 
   const cs = getComputedStyle(document.documentElement);
   const col = (v, fb) => (cs.getPropertyValue(v) || "").trim() || fb;
@@ -8991,7 +8992,7 @@ function downloadMfDeckPng() {
 
   const W = 1360;
   const tapRowH = 42;
-  const H = 980 + taps.length * tapRowH;
+  const H = (hasHighlights ? 986 : 852) + taps.length * tapRowH;
   const scale = 2;
 
   const canvas = document.createElement("canvas");
@@ -9009,6 +9010,30 @@ function downloadMfDeckPng() {
     ctx.arcTo(x, y + h, x, y, r);
     ctx.arcTo(x, y, x + w, y, r);
     ctx.closePath();
+  };
+  const drawWrapped = (text, x, startY, maxW, lineH, maxLines = 2) => {
+    const words = String(text || "").split(/\s+/);
+    let line = "";
+    let cy = startY;
+    let linesDrawn = 0;
+    for (let i = 0; i < words.length; i++) {
+      const test = line ? line + " " + words[i] : words[i];
+      if (ctx.measureText(test).width > maxW && line) {
+        linesDrawn++;
+        if (linesDrawn >= maxLines) {
+          let trimmed = line;
+          while (trimmed.length > 3 && ctx.measureText(trimmed + "…").width > maxW) trimmed = trimmed.slice(0, -1);
+          ctx.fillText(trimmed + "…", x, cy);
+          return;
+        }
+        ctx.fillText(line, x, cy);
+        line = words[i];
+        cy += lineH;
+      } else {
+        line = test;
+      }
+    }
+    if (line) ctx.fillText(line, x, cy);
   };
 
   ctx.fillStyle = bg;
@@ -9377,13 +9402,88 @@ function downloadMfDeckPng() {
     ctx.fillText(fv.t, tapCols[fv.idx].x, fy + 26);
   });
 
+  // 5. Executive Highlights Strip (Kontributor Tertinggi, Achievement Tertinggi, Fokus Akselerasi)
+  if (hasHighlights) {
+    const hy = y + tapTableH + 22;
+    const hlGap = 16;
+    const hlW = (tw - hlGap * 2) / 3;
+    const hlH = 114;
+    const highlights = [
+      {
+        badge: "KONTRIBUTOR TERTINGGI",
+        color: primary,
+        title: `${topFee.tap} (${topFee.spv})`,
+        detail: `Realisasi ${mfDeckFmtRp(topFee.tot4, { forceShort: true })} · Share ${fmtPct(mobAllTotal > 0 ? (topFee.tot4 / mobAllTotal) * 100 : 0)} dari total Mobile (${fmt(topFee.pjp)} PJP).`
+      },
+      {
+        badge: "ACHIEVEMENT TERTINGGI",
+        color: success,
+        title: `${topAch.tap} (${topAch.spv}) — ${fmtPct(topAch.ach)}`,
+        detail: `Tercapai ${mfDeckFmtRp(topAch.tot4, { forceShort: true })} dari target ${mfDeckFmtRp(topAch.totTgt, { forceShort: true })} (${fmt(topAch.pjp)} PJP).`
+      },
+      {
+        badge: "FOKUS AKSELERASI",
+        color: warning,
+        title: `${lowAch.tap} (${fmtPct(lowAch.ach)}) & Divisi HH (${fmtPct(hh.ach)})`,
+        detail: `${lowAch.tap} (${fmt(lowAch.pjp)} PJP) & Divisi HH (gap ${mfDeckFmtRp(hh.gap, { forceShort: true })}) menjadi prioritas dorongan.`
+      }
+    ];
+
+    ctx.textAlign = "left";
+    highlights.forEach((h, idx) => {
+      const hxCard = lx + idx * (hlW + hlGap);
+      rRect(hxCard, hy, hlW, hlH, 12);
+      ctx.fillStyle = bg;
+      ctx.fill();
+      ctx.strokeStyle = border;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // Tinted Badge Pill
+      ctx.font = font(11, "700");
+      const pillW = ctx.measureText(h.badge).width + 18;
+      rRect(hxCard + 16, hy + 14, pillW, 22, 6);
+      ctx.save();
+      ctx.globalAlpha = 0.16;
+      ctx.fillStyle = h.color;
+      ctx.fill();
+      ctx.globalAlpha = 0.35;
+      ctx.strokeStyle = h.color;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = h.color;
+      ctx.font = font(11, "700");
+      ctx.fillText(h.badge, hxCard + 25, hy + 29);
+
+      // Card Title
+      ctx.fillStyle = fg;
+      ctx.font = font(13, "700");
+      drawWrapped(h.title, hxCard + 16, hy + 56, hlW - 32, 16, 1);
+
+      // Card Detail (wrapped cleanly up to 2 lines)
+      ctx.fillStyle = muted;
+      ctx.font = font(12, "400");
+      drawWrapped(h.detail, hxCard + 16, hy + 78, hlW - 32, 18, 2);
+    });
+  }
+
   // Bottom Slide Footer
+  const footerSepY = pad + ch - 40;
+  ctx.strokeStyle = border;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(pad, footerSepY);
+  ctx.lineTo(pad + cw, footerSepY);
+  ctx.stroke();
+
   ctx.textAlign = "left";
   ctx.fillStyle = muted;
   ctx.font = font(12, "500");
-  ctx.fillText(`Sumber Data: ${sourceFile} · Google Drive BEKASI BARU`, lx, pad + ch - 18);
+  ctx.fillText(`Sumber Data: ${sourceFile} · Google Drive BEKASI BARU`, lx, pad + ch - 16);
   ctx.textAlign = "right";
-  ctx.fillText("WOK Garut · Management Fee Executive Deck", pad + cw - 28, pad + ch - 18);
+  ctx.fillText("WOK Garut · Management Fee Executive Deck", pad + cw - 28, pad + ch - 16);
 
   const safeDate = String(updateDate).replace(/[^a-zA-Z0-9]+/g, "_");
   const a = document.createElement("a");
