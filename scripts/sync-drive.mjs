@@ -97,14 +97,26 @@ function loadIndexParserEngine() {
   const mainScript = scripts[scripts.length - 1];
 
   const elements = new Map();
-  const makeEl = id => ({
-    id, innerHTML: "", textContent: "", value: "", checked: false, disabled: false,
-    style: {}, dataset: {}, className: "",
-    classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
-    addEventListener() {}, removeEventListener() {},
-    querySelector() { return makeEl("c"); }, querySelectorAll() { return []; },
-    focus() {}, select() {}, click() {}, closest() { return null; }
-  });
+  const makeEl = id => {
+    const attrs = new Map();
+    const el = {
+      id, innerHTML: "", textContent: "", value: "", checked: false, disabled: false,
+      style: { setProperty() {}, removeProperty() {}, getPropertyValue() { return ""; } },
+      dataset: {}, className: "", children: [],
+      classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
+      setAttribute(k, v) { attrs.set(String(k), String(v)); },
+      getAttribute(k) { return attrs.has(String(k)) ? attrs.get(String(k)) : null; },
+      removeAttribute(k) { attrs.delete(String(k)); },
+      hasAttribute(k) { return attrs.has(String(k)); },
+      addEventListener() {}, removeEventListener() {},
+      querySelector() { return makeEl("c"); }, querySelectorAll() { return []; },
+      appendChild(c) { return c; }, removeChild(c) { return c; }, insertBefore(c) { return c; },
+      getBoundingClientRect() { return { top: 0, left: 0, width: 0, height: 0, right: 0, bottom: 0 }; },
+      getContext() { return null; }, toDataURL() { return ""; },
+      scrollIntoView() {}, focus() {}, select() {}, click() {}, closest() { return null; }
+    };
+    return el;
+  };
   for (const m of html.matchAll(/\bid="([^"]+)"/g)) elements.set(m[1], makeEl(m[1]));
 
   const sandbox = {
@@ -112,6 +124,10 @@ function loadIndexParserEngine() {
     URLSearchParams, Uint8Array, Buffer,
     parseInt, parseFloat, isNaN, isFinite, encodeURIComponent, decodeURIComponent,
     setTimeout: () => 1, clearTimeout: () => {}, setInterval: () => 1, clearInterval: () => {},
+    requestAnimationFrame: () => 1, cancelAnimationFrame: () => {},
+    getComputedStyle: () => ({ getPropertyValue: () => "" }),
+    matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
+    print() {},
     localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
     navigator: { clipboard: { writeText: async () => {} } },
     location: { href: "https://agungsync11-del.github.io/SALES-PLANSA-A2/", origin: "https://agungsync11-del.github.io", search: "", hash: "" },
@@ -123,7 +139,8 @@ function loadIndexParserEngine() {
       querySelector: sel => sel.startsWith("#") ? (elements.get(sel.slice(1)) || null) : makeEl(sel),
       querySelectorAll: () => [],
       createElement: tag => makeEl(tag),
-      body: makeEl("body"), documentElement: makeEl("html"), addEventListener() {}
+      body: makeEl("body"), documentElement: makeEl("html"),
+      addEventListener() {}, removeEventListener() {}
     },
     window: null
   };
