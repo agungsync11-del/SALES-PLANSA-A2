@@ -2,40 +2,40 @@
   "schemaVersion": 1,
   "source": "github-actions",
   "folderId": "1nE9FB3VIGKuNMwGh5D0QVKHfMbEejxqS",
-  "syncedAt": "2026-12-10T05:43:18.478Z",
-  "syncedAtWib": "10 Des 2026, 12.43 WIB",
+  "syncedAt": "2026-12-10T07:53:24.351Z",
+  "syncedAtWib": "10 Des 2026, 14.53 WIB",
   "datasets": {
     "SA": {
       "file": "data/sa.json",
       "fileName": "SALES PLAN SA V2.xlsx",
       "fileId": "1WOKQEAescnKEW7pNzUNxWIIHWQTQr7Hx",
       "period": "Des (MTD Hari 1–9)",
-      "modifiedTime": "2026-12-10T05:43:18.478Z",
-      "syncedAt": "2026-12-10T05:43:18.478Z",
-      "syncedAtWib": "10 Des 2026, 12.43 WIB",
-      "hash": "48bda74307b8",
-      "bytes": 341840
+      "modifiedTime": "2026-12-10T07:53:24.351Z",
+      "syncedAt": "2026-12-10T07:53:24.351Z",
+      "syncedAtWib": "10 Des 2026, 14.53 WIB",
+      "hash": "36006eda86b5",
+      "bytes": 341873
     },
     "PV": {
       "file": "data/pv.json",
       "fileName": "SALES PLAN PV GARUT.xlsx",
       "fileId": "1CoSnVBlkmBXfiGd0BJjuE4A-L_oIoGEV",
       "period": "Des 2026 (MTD Hari 1–9 · W2)",
-      "modifiedTime": "2026-12-10T05:43:18.478Z",
-      "syncedAt": "2026-12-10T05:43:18.478Z",
-      "syncedAtWib": "10 Des 2026, 12.43 WIB",
-      "hash": "e49ee2ca79a9",
-      "bytes": 862575
+      "modifiedTime": "2026-12-10T07:53:24.351Z",
+      "syncedAt": "2026-12-10T07:53:24.351Z",
+      "syncedAtWib": "10 Des 2026, 14.53 WIB",
+      "hash": "41b14a26b481",
+      "bytes": 862626
     },
     "MF": {
       "file": "data/mf.json",
       "fileName": "REPORT ST & MANFEE DESEMBER.xlsx",
       "fileId": "1mGf9ayNfsK7DIWQx_oXDY6c0J3MGCmSv",
       "period": "Update 9 Desember 2026",
-      "modifiedTime": "2026-12-10T05:43:18.478Z",
-      "syncedAt": "2026-12-10T05:43:18.478Z",
-      "syncedAtWib": "10 Des 2026, 12.43 WIB",
-      "hash": "966418b958b7",
+      "modifiedTime": "2026-12-10T07:53:24.351Z",
+      "syncedAt": "2026-12-10T07:53:24.351Z",
+      "syncedAtWib": "10 Des 2026, 14.53 WIB",
+      "hash": "fb012feac988",
       "bytes": 139554
     }
   }
