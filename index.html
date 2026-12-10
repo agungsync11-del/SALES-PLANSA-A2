@@ -378,14 +378,27 @@
     .rank-3 { background: color-mix(in srgb, var(--chart-4) 18%, transparent); color: var(--chart-4); border: 1px solid color-mix(in srgb, var(--chart-4) 38%, transparent); }
     .rank-n { background: var(--secondary); color: var(--muted-foreground); }
 
-    /* Management Fee Deck Screenshot Report & Clean Fullscreen Mode */
+    /* Deck Screenshot Report (MF & Combined SA+PV) & Clean Fullscreen Mode */
     .mf-deck-tint { background: color-mix(in srgb, var(--primary) 9%, var(--card)); }
     .mf-deck-border-tint { border-color: color-mix(in srgb, var(--primary) 35%, var(--border)); }
     .mf-deck-track { background: color-mix(in srgb, var(--border) 70%, transparent); }
+    .div-kpi-pv {
+      border-color: color-mix(in srgb, var(--chart-2) 45%, var(--border));
+      background: linear-gradient(135deg, color-mix(in srgb, var(--chart-2) 10%, var(--card)) 0%, var(--card) 75%);
+    }
+    .exec-table td.col-kpi-pv, .exec-table th.col-kpi-pv { background: color-mix(in srgb, var(--chart-2) 7%, transparent); }
+    .exec-table thead th.col-kpi-pv { background: color-mix(in srgb, var(--chart-2) 14%, var(--secondary)); color: var(--chart-2); }
+    .exec-table.pv-table tfoot td {
+      background: color-mix(in srgb, var(--chart-2) 8%, var(--secondary));
+      border-top: 2px solid color-mix(in srgb, var(--chart-2) 42%, var(--border));
+    }
+    .rank-1-pv { background: var(--chart-2); color: var(--primary-foreground); }
+    .rank-top-pv { background: color-mix(in srgb, var(--chart-2) 16%, transparent); color: var(--chart-2); border: 1px solid color-mix(in srgb, var(--chart-2) 38%, transparent); }
     body.mf-deck-fullscreen #app-sidebar,
     body.mf-deck-fullscreen header.exec-topbar,
     body.mf-deck-fullscreen #portal-footer,
-    body.mf-deck-fullscreen #mf-deck-control-bar {
+    body.mf-deck-fullscreen #mf-deck-control-bar,
+    body.mf-deck-fullscreen #sapv-deck-control-bar {
       display: none !important;
     }
     body.mf-deck-fullscreen #mf-deck-exit-bar {
@@ -397,11 +410,11 @@
       padding-bottom: 16px;
     }
     @media print {
-      #app-sidebar, header.exec-topbar, #portal-footer, #mf-deck-control-bar, #mf-deck-exit-bar {
+      #app-sidebar, header.exec-topbar, #portal-footer, #mf-deck-control-bar, #sapv-deck-control-bar, #mf-deck-exit-bar {
         display: none !important;
       }
       #portal-workspace-wrap { max-width: 100% !important; padding: 0 !important; }
-      #mf-deck-canvas { box-shadow: none !important; border-radius: 0 !important; }
+      #mf-deck-canvas, #sapv-deck-canvas { box-shadow: none !important; border-radius: 0 !important; }
     }
   </style>
 </head>
@@ -466,11 +479,11 @@
     <div class="flex-1 min-w-0 flex flex-col">
       <div id="portal-workspace-wrap" class="max-w-7xl w-full mx-auto px-3 sm:px-5 lg:px-6 py-4 space-y-4 min-w-0 flex-1">
 
-        <!-- Floating Exit Bar (Visible only in MF Deck Fullscreen Screenshot Mode) -->
+        <!-- Floating Exit Bar (Visible only in Deck Fullscreen Screenshot Mode) -->
         <div id="mf-deck-exit-bar" class="hidden flex-wrap items-center justify-between gap-2 pb-1">
           <span class="text-xs text-[var(--muted-foreground)]">Mode Fullscreen Screenshot aktif — tekan <strong>Esc</strong> atau klik tombol di kanan untuk kembali ke portal</span>
           <div class="flex items-center gap-2">
-            <button id="mf-deck-fs-png-btn" type="button" onclick="downloadMfDeckPng()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer">
+            <button id="mf-deck-fs-png-btn" type="button" onclick="downloadActiveDeckPng()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer">
               Download PNG HD
             </button>
             <button id="mf-deck-exit-btn" type="button" onclick="setMfDeckFullscreen(false)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--secondary)] transition cursor-pointer">
@@ -526,9 +539,9 @@
               <button id="btn-theme-toggle" type="button" class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] transition" title="Ganti Tema Terang / Gelap">
                 <span id="theme-label">Dark Mode</span>
               </button>
-              <button id="btn-mf-deck-quick" type="button" class="hidden items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-[var(--primary)] text-[var(--primary)] bg-[var(--background)] hover:bg-[var(--accent)] transition cursor-pointer" title="Buka Deck Screenshot Report Management Fee">
+              <button id="btn-mf-deck-quick" type="button" class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-[var(--primary)] text-[var(--primary)] bg-[var(--background)] hover:bg-[var(--accent)] transition cursor-pointer" title="Buka Deck Screenshot Report">
                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
-                <span>Deck Report</span>
+                <span id="btn-deck-quick-label">Deck SA &amp; PV</span>
               </button>
               <button id="btn-export-csv" type="button" class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition">
                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg>
@@ -1365,6 +1378,7 @@ const state = {
   mfDeckFormat: "full", // full | short
   mfDeckIncludeNonTap: true,
   mfDeckFullscreen: false,
+  saPvDeckSort: "ach", // ach | act | mom
   sfRole: "ALL", // SA: ALL | SF | DS ; PV: ALL | SF | PARETO
   pvSfView: "weekly", // weekly | denom
   sfSearch: "",
@@ -1576,15 +1590,17 @@ function getSidebarMenus(mode) {
       { id: "sf",       label: "Performa SF & Pareto",   icon: "M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm14 14v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75", badge: sfCnt ? `${sfCnt}` : "" },
       { id: "stso",     label: "Radar ST vs Redeem",     icon: "M12 20V10M18 20V4M6 20v-4", badge: kecCnt ? `${kecCnt}` : "" },
       { id: "stock",    label: "Kontrol Stok SF & WH",   icon: "M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" },
-      { id: "pjp",      label: "Tracking Outlet P1–P5",  icon: "M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2", badge: outCnt ? fmt(outCnt) : "" }
+      { id: "pjp",      label: "Tracking Outlet P1–P5",  icon: "M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2", badge: outCnt ? fmt(outCnt) : "" },
+      { id: "deck",     label: "Deck Screenshot SA & PV",icon: "M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm4 15h8m-4-3v3", badge: "Deck" }
     ];
   }
   return [
-    { id: "overview", label: "Ringkasan Eksekutif",   icon: "M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z" },
-    { id: "sf",       label: "Performa SF & DS",      icon: "M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm14 14v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" },
-    { id: "stso",     label: "Radar ST vs SO",        icon: "M12 20V10M18 20V4M6 20v-4", badge: KEC_DATA.length ? `${KEC_DATA.length}` : "" },
-    { id: "stock",    label: "Kontrol Stok & Mutasi", icon: "M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" },
-    { id: "pjp",      label: "Tracking PJP & Outlet", icon: "M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2", badge: PJP_OUTLETS.length ? fmt(PJP_OUTLETS.length) : "" }
+    { id: "overview", label: "Ringkasan Eksekutif",    icon: "M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z" },
+    { id: "sf",       label: "Performa SF & DS",       icon: "M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm14 14v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" },
+    { id: "stso",     label: "Radar ST vs SO",         icon: "M12 20V10M18 20V4M6 20v-4", badge: KEC_DATA.length ? `${KEC_DATA.length}` : "" },
+    { id: "stock",    label: "Kontrol Stok & Mutasi",  icon: "M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" },
+    { id: "pjp",      label: "Tracking PJP & Outlet",  icon: "M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2", badge: PJP_OUTLETS.length ? fmt(PJP_OUTLETS.length) : "" },
+    { id: "deck",     label: "Deck Screenshot SA & PV",icon: "M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm4 15h8m-4-3v3", badge: "Deck" }
   ];
 }
 
@@ -1740,9 +1756,14 @@ function updateModeUI() {
   const denomGrp = document.getElementById("denom-filter-group");
   const mfGrp = document.getElementById("mf-param-filter-group");
   const deckQuickBtn = document.getElementById("btn-mf-deck-quick");
+  const deckQuickLbl = document.getElementById("btn-deck-quick-label");
   if (deckQuickBtn) {
-    deckQuickBtn.classList.toggle("hidden", !isMF);
-    deckQuickBtn.classList.toggle("inline-flex", isMF);
+    deckQuickBtn.classList.remove("hidden");
+    deckQuickBtn.classList.add("inline-flex");
+    deckQuickBtn.title = isMF ? "Buka Deck Screenshot Report Management Fee" : "Buka Deck Screenshot Gabungan Sales Plan SA & PV";
+  }
+  if (deckQuickLbl) {
+    deckQuickLbl.textContent = isMF ? "Deck Report" : "Deck SA & PV";
   }
   if (isMF) {
     if (secLbl) secLbl.textContent = "Parameter:";
@@ -2091,7 +2112,6 @@ async function initChrome() {
   const mfDeckQuickBtn = document.getElementById("btn-mf-deck-quick");
   if (mfDeckQuickBtn) {
     mfDeckQuickBtn.addEventListener("click", () => {
-      if (state.mode !== "MF") return;
       if (state.tab === "deck") {
         setMfDeckFullscreen(!state.mfDeckFullscreen);
       } else {
@@ -5664,6 +5684,8 @@ async function loadPublishedStaticData(force = false, onlyMode = null) {
           state.modeLoading = false;
           state.modeError = "";
           applyParsedDataset(parsed, m);
+        } else if (state.tab === "deck" && (state.mode === "SA" || state.mode === "PV") && (m === "SA" || m === "PV")) {
+          render();
         }
         loadedAny = true;
       } catch (_) {}
@@ -8508,7 +8530,7 @@ function applyParsedDataset(ds, mode = state.mode) {
 function setMfDeckFullscreen(on, silent = false) {
   state.mfDeckFullscreen = !!on;
   document.body.classList.toggle("mf-deck-fullscreen", state.mfDeckFullscreen);
-  if (state.mfDeckFullscreen && (state.mode !== "MF" || state.tab !== "deck")) {
+  if (state.mfDeckFullscreen && state.tab !== "deck") {
     state.tab = "deck";
     updateHeaderMeta();
   }
@@ -9494,12 +9516,970 @@ function downloadMfDeckPng() {
 }
 
 /* ============================================================================
+   COMBINED SALES PLAN SA & PV — DECK SCREENSHOT REPORT (LIVE DATA + PNG HD)
+   ============================================================================ */
+function downloadActiveDeckPng() {
+  if (state.mode === "MF") downloadMfDeckPng();
+  else downloadSaPvDeckPng();
+}
+
+function saPvDeckGetContext() {
+  const saDs = DATASETS.SA || { meta: META, sfList: SF_RAW, tapRevMap: TAP_NOTA_REV, taps: TAPS };
+  const pvDs = DATASETS.PV || PV_DATA || null;
+
+  const sortTaps = list => [...list].sort((a, b) => {
+    if (state.saPvDeckSort === "act") return b.act - a.act;
+    if (state.saPvDeckSort === "mom") return b.mom - a.mom;
+    return b.ach - a.ach;
+  });
+
+  // SA ALL Summary & Per-TAP
+  let sa = null;
+  if (saDs && saDs.meta) {
+    const m = saDs.meta;
+    const sfAll = saDs.sfList || [];
+    const rSF = sfAll.filter(r => r.role === "SF");
+    const revMap = saDs.tapRevMap || {};
+    const activeTaps = (saDs.taps || []).filter(t => t !== "ALL");
+    const saTapRaw = activeTaps.map(t => {
+      const rows = sfAll.filter(r => r.tap === t);
+      const tSF = rows.filter(r => r.role === "SF");
+      const tgt = rows.reduce((a, r) => a + (Number(r.tgtAll) || 0), 0);
+      const act = rows.reduce((a, r) => a + (Number(r.actAll) || 0), 0);
+      const n1  = rows.reduce((a, r) => a + (Number(r.n1All) || 0), 0);
+      const pjp = tSF.reduce((a, r) => a + (Number(r.pjp) || 0), 0);
+      const oa  = tSF.reduce((a, r) => a + (Number(r.oa) || 0), 0);
+      const op  = tSF.reduce((a, r) => a + (Number(r.op) || 0), 0);
+      const rev = revMap[t] || {};
+      const ach = tgt > 0 ? (act / tgt) * 100 : 0;
+      const mom = n1 > 0 ? ((act / n1 - 1) * 100) : (act > 0 ? 100 : 0);
+      const oaPct = pjp > 0 ? (oa / pjp) * 100 : 0;
+      return {
+        tap: t, displayTap: t, leader: rev.leader || "-",
+        tgt, n1, act, ach, mom, pjp, oa, op, oaPct, opPct: pjp > 0 ? (op / pjp) * 100 : 0,
+        omset: Number(rev.omset) || 0
+      };
+    });
+    const saTaps = sortTaps(saTapRaw);
+    const tgt = Number(m.clusterTgt) || saTapRaw.reduce((a, r) => a + r.tgt, 0);
+    const act = Number(m.clusterAct) || saTapRaw.reduce((a, r) => a + r.act, 0);
+    const n1  = Number(m.clusterN1)  || saTapRaw.reduce((a, r) => a + r.n1, 0);
+    const pjp = rSF.reduce((a, r) => a + (Number(r.pjp) || 0), 0);
+    const oa  = rSF.reduce((a, r) => a + (Number(r.oa) || 0), 0);
+    const op  = rSF.reduce((a, r) => a + (Number(r.op) || 0), 0);
+    const omset = Object.values(revMap).reduce((a, v) => a + (Number(v.omset) || 0), 0);
+    const soN  = Number(m.soSummary?.n) || 0;
+    const soN1 = Number(m.soSummary?.n1) || 0;
+    sa = {
+      period: m.period || "MTD",
+      sourceFile: m.sourceFile || "SALES PLAN SA V2.xlsx",
+      lastUpdated: m.lastUpdated || "",
+      leader: m.leader || "Ahmad Ramdhani",
+      remainingDays: Number(m.remainingDays) || 0,
+      tgt, n1, act,
+      ach: tgt > 0 ? (act / tgt) * 100 : 0,
+      mom: n1 > 0 ? ((act / n1 - 1) * 100) : (act > 0 ? 100 : 0),
+      simp: { tgt: Number(m.clusterTgtSimp) || 0, act: Number(m.clusterActSimp) || 0 },
+      byu:  { tgt: Number(m.clusterTgtByu) || 0,  act: Number(m.clusterActByu) || 0 },
+      pjp, oa, op, omset,
+      soN, soN1, soMom: soN1 > 0 ? ((soN / soN1 - 1) * 100) : 0,
+      taps: saTaps
+    };
+  }
+
+  // PV ALL Summary & Per-TAP
+  let pv = null;
+  if (pvDs && pvDs.meta) {
+    const m = pvDs.meta;
+    const pvTapRaw = (pvDs.tapSummary || []).map(t => {
+      const tgt = Number(t.tgt) || 0;
+      const n1  = Number(t.n1) || 0;
+      const act = Number(t.act) || 0;
+      const pjp = Number(t.pjp) || 0;
+      const oa  = Number(t.oa) || 0;
+      const op  = Number(t.op) || 0;
+      const ach = tgt > 0 ? (act / tgt) * 100 : 0;
+      const mom = n1 > 0 ? ((act / n1 - 1) * 100) : (act > 0 ? 100 : 0);
+      const disp = typeof formatTapDisplay === "function" ? formatTapDisplay(t.tap, "PV") : t.tap;
+      return {
+        tap: t.tap, displayTap: disp, leader: t.leader || "-",
+        tgt, n1, act, ach, mom, pjp, oa, op,
+        oaPct: pjp > 0 ? (oa / pjp) * 100 : 0,
+        opPct: pjp > 0 ? (op / pjp) * 100 : 0,
+        omset: Number(t.omset) || 0
+      };
+    });
+    const pvTaps = sortTaps(pvTapRaw);
+    const sfRetail = (pvDs.sfList || []).filter(r => r.role === "SF");
+    const tgt = Number(m.clusterTgt) || pvTapRaw.reduce((a, r) => a + r.tgt, 0);
+    const act = Number(m.clusterAct) || pvTapRaw.reduce((a, r) => a + r.act, 0);
+    const n1  = Number(m.clusterN1)  || pvTapRaw.reduce((a, r) => a + r.n1, 0);
+    const pjp = sfRetail.reduce((a, r) => a + (Number(r.pjp) || 0), 0) || pvTapRaw.reduce((a, r) => a + r.pjp, 0);
+    const oa  = sfRetail.reduce((a, r) => a + (Number(r.oa) || 0), 0)  || pvTapRaw.reduce((a, r) => a + r.oa, 0);
+    const op  = sfRetail.reduce((a, r) => a + (Number(r.op) || 0), 0)  || pvTapRaw.reduce((a, r) => a + r.op, 0);
+    const omset = pvTapRaw.reduce((a, r) => a + r.omset, 0) || Number(m.notaVfDataOmset) || 0;
+    const redN  = Number(m.clusterRedN) || Number(m.redeemTotalN) || 0;
+    const redN1 = Number(m.clusterRedN1) || Number(m.rawRedeemN1Total) || Number(m.redeemTotalN1) || 0;
+    pv = {
+      period: m.period || "MTD",
+      sourceFile: m.sourceFile || "SALES PLAN PV GARUT.xlsx",
+      lastUpdated: m.lastUpdated || "",
+      leader: m.leader || "Ahmad Ramdhani",
+      remainingDays: Number(m.remainingDays) || 0,
+      tgt, n1, act,
+      ach: tgt > 0 ? (act / tgt) * 100 : 0,
+      mom: n1 > 0 ? ((act / n1 - 1) * 100) : (act > 0 ? 100 : 0),
+      retail: { tgt: Number(m.retailTgt) || 0, act: Number(m.retailAct) || 0 },
+      pareto: { tgt: Number(m.paretoTgt) || 0, act: Number(m.paretoAct) || 0 },
+      pjp, oa, op, omset,
+      redN, redN1, redDay: Number(m.updateRedeemDay) || 0,
+      redMom: redN1 > 0 ? ((redN / redN1 - 1) * 100) : 0,
+      taps: pvTaps
+    };
+  }
+
+  return { sa, pv };
+}
+
+function renderSaPvDeckReport() {
+  const { sa, pv } = saPvDeckGetContext();
+  if (!sa || !pv) {
+    loadPublishedStaticData(false);
+    return `
+      <section class="exec-card exec-card-accent p-6 text-center space-y-2">
+        <div class="text-sm font-bold text-[var(--foreground)]">Memuat Data Gabungan Sales Plan SA &amp; PV...</div>
+        <p class="text-xs text-[var(--muted-foreground)]">Sedang mengambil snapshot terbaru SA &amp; PV dari Google Drive BEKASI BARU.</p>
+      </section>
+    `;
+  }
+
+  const saTaps = sa.taps;
+  const pvTaps = pv.taps;
+  const sum = (arr, k) => arr.reduce((a, r) => a + (Number(r[k]) || 0), 0);
+
+  const saTapTgt = sum(saTaps, "tgt"), saTapN1 = sum(saTaps, "n1"), saTapAct = sum(saTaps, "act"),
+        saTapPjp = sum(saTaps, "pjp"), saTapOa = sum(saTaps, "oa"), saTapOmset = sum(saTaps, "omset");
+  const saTapAch = saTapTgt > 0 ? (saTapAct / saTapTgt) * 100 : 0;
+  const saTapMom = saTapN1 > 0 ? ((saTapAct / saTapN1 - 1) * 100) : 0;
+
+  const pvTapTgt = sum(pvTaps, "tgt"), pvTapN1 = sum(pvTaps, "n1"), pvTapAct = sum(pvTaps, "act"),
+        pvTapPjp = sum(pvTaps, "pjp"), pvTapOa = sum(pvTaps, "oa"), pvTapOp = sum(pvTaps, "op"), pvTapOmset = sum(pvTaps, "omset");
+  const pvTapAch = pvTapTgt > 0 ? (pvTapAct / pvTapTgt) * 100 : 0;
+  const pvTapMom = pvTapN1 > 0 ? ((pvTapAct / pvTapN1 - 1) * 100) : 0;
+
+  const saSimpAch = sa.simp.tgt > 0 ? (sa.simp.act / sa.simp.tgt) * 100 : 0;
+  const saByuAch  = sa.byu.tgt > 0 ? (sa.byu.act / sa.byu.tgt) * 100 : 0;
+  const pvRetAch  = pv.retail.tgt > 0 ? (pv.retail.act / pv.retail.tgt) * 100 : 0;
+  const pvParAch  = pv.pareto.tgt > 0 ? (pv.pareto.act / pv.pareto.tgt) * 100 : 0;
+
+  const topSa    = [...saTaps].sort((a, b) => b.ach - a.ach)[0] || null;
+  const lowSa    = [...saTaps].sort((a, b) => a.ach - b.ach)[0] || null;
+  const topPvAch = [...pvTaps].sort((a, b) => b.ach - a.ach)[0] || null;
+  const topPvVol = [...pvTaps].sort((a, b) => b.act - a.act)[0] || null;
+  const lowPv    = [...pvTaps].sort((a, b) => a.ach - b.ach)[0] || null;
+
+  const segBtn = active =>
+    "px-2.5 py-1 rounded-md font-medium transition cursor-pointer " +
+    (active ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]");
+  const sortLabel = state.saPvDeckSort === "act" ? "Actual Sales tertinggi" : (state.saPvDeckSort === "mom" ? "Growth MoM % tertinggi" : "Achievement % tertinggi");
+  const syncedText = pv.lastUpdated || sa.lastUpdated || "Live Drive";
+  const periodText = pv.period || sa.period || "MTD";
+  const leaderText = pv.leader || sa.leader || "Ahmad Ramdhani";
+  const remDays = pv.remainingDays || sa.remainingDays || 0;
+
+  return `
+    <!-- Combined SA & PV Deck Control Bar -->
+    <section id="sapv-deck-control-bar" class="exec-card px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="space-y-0.5 min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 class="text-sm font-bold text-[var(--foreground)]">Deck Screenshot Gabungan — Sales Plan SA &amp; PV</h2>
+          <span class="text-xs px-2 py-0.5 rounded-full badge-info font-semibold">SA + PV ALL per TAP</span>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)]">
+          Siap capture 1 layar untuk report WhatsApp / presentasi · Klik <strong>Download PNG HD</strong> atau <strong>Mode Fullscreen</strong>.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="inline-flex items-center rounded-lg border border-[var(--border)] bg-[var(--background)] p-0.5 text-xs">
+          <button type="button" onclick="state.saPvDeckSort='ach'; render()" class="${segBtn(state.saPvDeckSort === "ach")}">Urut Ach %</button>
+          <button type="button" onclick="state.saPvDeckSort='act'; render()" class="${segBtn(state.saPvDeckSort === "act")}">Urut Actual</button>
+          <button type="button" onclick="state.saPvDeckSort='mom'; render()" class="${segBtn(state.saPvDeckSort === "mom")}">Urut MoM %</button>
+        </div>
+
+        <button type="button" onclick="setMfDeckFullscreen(true)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--primary)] text-[var(--primary)] bg-[var(--background)] hover:bg-[var(--accent)] transition cursor-pointer">
+          <span>Mode Fullscreen</span>
+        </button>
+
+        <button type="button" onclick="downloadSaPvDeckPng()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg>
+          <span>Download PNG HD</span>
+        </button>
+
+        <button type="button" onclick="window.print()" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-85 transition cursor-pointer">
+          <span>PDF</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- SCREENSHOT-READY COMBINED SA & PV EXECUTIVE DECK -->
+    <section id="sapv-deck-canvas" class="exec-card exec-card-accent overflow-hidden">
+
+      <!-- Banner Header -->
+      <div class="px-4 sm:px-6 pt-4 pb-4 border-b border-[var(--border)] mf-deck-tint">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div class="space-y-1.5 min-w-0">
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span class="px-2.5 py-0.5 rounded-full font-bold tracking-wide bg-[var(--primary)] text-[var(--primary-foreground)]">
+                CLUSTER GARUT · SA &amp; PV
+              </span>
+              <span class="px-2.5 py-0.5 rounded-full font-semibold bg-[var(--card)] border border-[var(--border)]">
+                ${escHtml(periodText)}
+              </span>
+              <span class="text-[var(--muted-foreground)] font-medium">
+                Sync: ${escHtml(syncedText)}
+              </span>
+            </div>
+            <h2 class="text-lg sm:text-xl font-bold tracking-tight text-[var(--foreground)] leading-snug">
+              EXECUTIVE DECK REPORT — SALES PLAN SA &amp; PV (ALL)
+            </h2>
+            <p class="text-xs text-[var(--muted-foreground)]">
+              Leader: <strong class="text-[var(--foreground)]">${escHtml(leaderText)}</strong> · Ringkasan Cluster Garut &amp; Perbandingan Performa per TAP (${saTaps.length} TAP · ${fmt(sa.pjp || pv.pjp)} Outlet PJP)
+            </p>
+          </div>
+
+          <!-- Dual Hero Callout: SA ALL | PV ALL -->
+          <div class="shrink-0 bg-[var(--card)] border mf-deck-border-tint rounded-xl px-4 py-3 grid grid-cols-2 gap-4 items-center">
+            <div class="pr-3 border-r border-[var(--border)]">
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <span class="font-bold uppercase tracking-wider text-[var(--primary)]">SA ALL</span>
+                <span class="px-1.5 py-0.5 rounded font-bold tabular-nums badge-info">${fmtPct(sa.ach)}</span>
+              </div>
+              <div class="text-xl font-extrabold tabular-nums text-[var(--foreground)] leading-tight mt-0.5">${fmt(sa.act)} <span class="text-xs font-semibold text-[var(--muted-foreground)]">pcs</span></div>
+              <div class="text-xs font-semibold tabular-nums ${sa.mom >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"} mt-0.5">${fmtPct(sa.mom, true)} MoM · ${fmtRp(sa.omset)}</div>
+            </div>
+            <div>
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <span class="font-bold uppercase tracking-wider text-[var(--chart-2)]">PV ALL</span>
+                <span class="px-1.5 py-0.5 rounded font-bold tabular-nums badge-c2">${fmtPct(pv.ach)}</span>
+              </div>
+              <div class="text-xl font-extrabold tabular-nums text-[var(--foreground)] leading-tight mt-0.5">${fmt(pv.act)} <span class="text-xs font-semibold text-[var(--muted-foreground)]">pcs</span></div>
+              <div class="text-xs font-semibold tabular-nums ${pv.mom >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"} mt-0.5">${fmtPct(pv.mom, true)} MoM · ${fmtRp(pv.omset)}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-4 sm:p-6 space-y-5">
+
+        <!-- 1. EXECUTIVE SUMMARY CLUSTER: SA & PV -->
+        <div class="space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <h3 class="font-bold uppercase tracking-wider text-[var(--muted-foreground)]">1. Ringkasan Eksekutif Cluster Garut — Sales Plan SA &amp; PV (ALL)</h3>
+            <span class="text-[var(--muted-foreground)]">${escHtml(sa.period)}${remDays > 0 ? ` · Sisa ${remDays} Hari` : ""}</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- SA Summary Card -->
+            <article class="div-kpi div-kpi-pri p-4 space-y-3">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-8 h-8 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center font-bold text-xs shrink-0">SA</span>
+                  <div>
+                    <div class="text-sm font-bold text-[var(--foreground)]">SALES PLAN SA (ALL)</div>
+                    <div class="text-xs text-[var(--muted-foreground)]">Perdana SIMPATI + BYU · ${escHtml(sa.period)}</div>
+                  </div>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold tabular-nums badge-info">Ach ${fmtPct(sa.ach)}</span>
+              </div>
+
+              <div class="flex items-baseline justify-between gap-2 tabular-nums">
+                <div>
+                  <span class="text-2xl font-extrabold text-[var(--foreground)]">${fmt(sa.act)}</span>
+                  <span class="text-xs text-[var(--muted-foreground)] ml-1">/ ${fmt(sa.tgt)} pcs</span>
+                </div>
+                <div class="text-right">
+                  <span class="text-xs font-bold ${sa.mom >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${fmtPct(sa.mom, true)} MoM</span>
+                  <div class="text-xs text-[var(--muted-foreground)]">N-1: ${fmt(sa.n1)} pcs</div>
+                </div>
+              </div>
+
+              <div class="h-2 w-full rounded-full overflow-hidden mf-deck-track">
+                <div class="h-full rounded-full" style="width:${Math.max(4, Math.min(100, sa.ach))}%; background:var(--primary);"></div>
+              </div>
+
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-[var(--border)] text-xs tabular-nums">
+                <div>
+                  <div class="text-[var(--muted-foreground)]">SA SIMPATI</div>
+                  <div class="font-bold text-[var(--foreground)]">${fmt(sa.simp.act)} <span class="font-normal text-[var(--muted-foreground)]">(${fmtPct(saSimpAch)})</span></div>
+                </div>
+                <div>
+                  <div class="text-[var(--muted-foreground)]">SA BYU</div>
+                  <div class="font-bold text-[var(--foreground)]">${fmt(sa.byu.act)} <span class="font-normal text-[var(--muted-foreground)]">(${fmtPct(saByuAch)})</span></div>
+                </div>
+                <div>
+                  <div class="text-[var(--muted-foreground)]">OA / PJP</div>
+                  <div class="font-bold text-[var(--foreground)]">${fmt(sa.oa)}/${fmt(sa.pjp)} <span class="font-normal text-[var(--muted-foreground)]">(${fmtDec(sa.pjp > 0 ? sa.oa / sa.pjp * 100 : 0, 0)}%)</span></div>
+                </div>
+                <div>
+                  <div class="text-[var(--muted-foreground)]">SO MTD</div>
+                  <div class="font-bold ${sa.soMom >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${fmt(sa.soN)} <span class="font-normal">(${fmtPct(sa.soMom, true)})</span></div>
+                </div>
+              </div>
+            </article>
+
+            <!-- PV Summary Card -->
+            <article class="div-kpi div-kpi-pv p-4 space-y-3">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-8 h-8 rounded-lg flex items-center justify-center font-bold text-xs shrink-0" style="background:var(--chart-2); color:var(--primary-foreground);">PV</span>
+                  <div>
+                    <div class="text-sm font-bold text-[var(--foreground)]">SALES PLAN PV (ALL)</div>
+                    <div class="text-xs text-[var(--muted-foreground)]">Voucher Fisik Retail SF + Pareto · ${escHtml(pv.period)}</div>
+                  </div>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold tabular-nums badge-c2">Ach ${fmtPct(pv.ach)}</span>
+              </div>
+
+              <div class="flex items-baseline justify-between gap-2 tabular-nums">
+                <div>
+                  <span class="text-2xl font-extrabold text-[var(--foreground)]">${fmt(pv.act)}</span>
+                  <span class="text-xs text-[var(--muted-foreground)] ml-1">/ ${fmt(pv.tgt)} pcs</span>
+                </div>
+                <div class="text-right">
+                  <span class="text-xs font-bold ${pv.mom >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${fmtPct(pv.mom, true)} MoM</span>
+                  <div class="text-xs text-[var(--muted-foreground)]">N-1: ${fmt(pv.n1)} pcs</div>
+                </div>
+              </div>
+
+              <div class="h-2 w-full rounded-full overflow-hidden mf-deck-track">
+                <div class="h-full rounded-full" style="width:${Math.max(4, Math.min(100, pv.ach))}%; background:var(--chart-2);"></div>
+              </div>
+
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-[var(--border)] text-xs tabular-nums">
+                <div>
+                  <div class="text-[var(--muted-foreground)]">Retail SF</div>
+                  <div class="font-bold text-[var(--foreground)]">${fmt(pv.retail.act)} <span class="font-normal text-[var(--muted-foreground)]">(${fmtPct(pvRetAch)})</span></div>
+                </div>
+                <div>
+                  <div class="text-[var(--muted-foreground)]">Pareto</div>
+                  <div class="font-bold text-[var(--foreground)]">${fmt(pv.pareto.act)} <span class="font-normal text-[var(--muted-foreground)]">(${fmtPct(pvParAch)})</span></div>
+                </div>
+                <div>
+                  <div class="text-[var(--muted-foreground)]">OA / OP</div>
+                  <div class="font-bold text-[var(--foreground)]">${fmt(pv.oa)}/${fmt(pv.pjp)} <span class="font-normal text-[var(--muted-foreground)]">(OP ${fmt(pv.op)})</span></div>
+                </div>
+                <div>
+                  <div class="text-[var(--muted-foreground)]">Redeem${pv.redDay ? ` (H1–${pv.redDay})` : ""}</div>
+                  <div class="font-bold ${pv.redMom >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${fmt(pv.redN)} <span class="font-normal">(${fmtPct(pv.redMom, true)})</span></div>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <!-- 2. SUMMARY PERFORMA PER TAP — SALES PLAN SA (ALL) -->
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2">
+              <h3 class="font-bold uppercase tracking-wider text-[var(--muted-foreground)]">2. Summary Performa per TAP — Sales Plan SA (ALL)</h3>
+              <span class="px-2 py-0.5 rounded-full badge-info font-semibold">${saTaps.length} TAP · SF + DS</span>
+            </div>
+            <span class="text-[var(--muted-foreground)]">Diurutkan berdasarkan ${sortLabel}</span>
+          </div>
+
+          <div class="exec-table-wrap">
+            <table class="exec-table min-w-[820px]">
+              <thead>
+                <tr>
+                  <th class="text-center w-12">#</th>
+                  <th class="text-left">TAP / Leader</th>
+                  <th class="text-right">Target</th>
+                  <th class="text-right">N-1</th>
+                  <th class="text-right col-kpi">Actual</th>
+                  <th class="text-right">MoM %</th>
+                  <th class="text-left min-w-[140px]">Achievement</th>
+                  <th class="text-right">OA / PJP</th>
+                  <th class="text-right">Omset Nota</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${saTaps.map((t, i) => {
+                  const rank = i + 1;
+                  const barCol = t.ach >= 25 ? "var(--success)" : (t.ach >= 12 ? "var(--chart-1)" : "var(--warning)");
+                  const txtCol = t.ach >= 25 ? "text-[var(--success)]" : (t.ach >= 12 ? "text-[var(--foreground)]" : "text-[var(--warning)]");
+                  const rCls = rank === 1 ? "rank-1" : (rank === 2 ? "rank-2" : (rank === 3 ? "rank-3" : "rank-n"));
+                  return `
+                    <tr class="row-hover">
+                      <td class="text-center"><span class="rank-chip tabular-nums ${rCls}">${rank}</span></td>
+                      <td class="whitespace-nowrap">
+                        <div class="font-bold text-[var(--foreground)]">${escHtml(t.tap)}</div>
+                        <div class="text-xs text-[var(--muted-foreground)]">${escHtml(t.leader)}</div>
+                      </td>
+                      <td class="text-right tabular-nums">${fmt(t.tgt)}</td>
+                      <td class="text-right tabular-nums text-[var(--muted-foreground)]">${fmt(t.n1)}</td>
+                      <td class="text-right tabular-nums font-bold text-[var(--primary)] col-kpi">${fmt(t.act)}</td>
+                      <td class="text-right tabular-nums font-bold ${t.mom >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${fmtPct(t.mom, true)}</td>
+                      <td class="whitespace-nowrap">
+                        <div class="flex items-center gap-2">
+                          <span class="font-bold tabular-nums w-12 ${txtCol}">${fmtPct(t.ach)}</span>
+                          <div class="flex-1 h-1.5 rounded-full overflow-hidden mf-deck-track min-w-[54px]">
+                            <div class="h-full rounded-full" style="width:${Math.max(3, Math.min(100, t.ach))}%; background:${barCol};"></div>
+                          </div>
+                        </div>
+                      </td>
+                      <td class="text-right tabular-nums whitespace-nowrap">
+                        <span class="font-semibold">${fmt(t.oa)}/${fmt(t.pjp)}</span>
+                        <span class="text-[var(--muted-foreground)] ml-1">(${fmtDec(t.oaPct, 0)}%)</span>
+                      </td>
+                      <td class="text-right tabular-nums font-semibold whitespace-nowrap">${fmtRp(t.omset)}</td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td class="text-center text-[var(--primary)]">Σ</td>
+                  <td class="whitespace-nowrap">
+                    TOTAL ${saTaps.length} TAP (SF+DS)
+                    <span class="font-normal text-[var(--muted-foreground)] ml-1">· Cluster ALL: ${fmt(sa.act)} / ${fmt(sa.tgt)} (${fmtPct(sa.ach)})</span>
+                  </td>
+                  <td class="text-right tabular-nums">${fmt(saTapTgt)}</td>
+                  <td class="text-right tabular-nums">${fmt(saTapN1)}</td>
+                  <td class="text-right tabular-nums text-[var(--primary)] col-kpi">${fmt(saTapAct)}</td>
+                  <td class="text-right tabular-nums ${saTapMom >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${fmtPct(saTapMom, true)}</td>
+                  <td class="tabular-nums font-bold">${fmtPct(saTapAch)}</td>
+                  <td class="text-right tabular-nums whitespace-nowrap">${fmt(saTapOa)}/${fmt(saTapPjp)} (${fmtDec(saTapPjp > 0 ? saTapOa / saTapPjp * 100 : 0, 0)}%)</td>
+                  <td class="text-right tabular-nums whitespace-nowrap">${fmtRp(saTapOmset)}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+
+        <!-- 3. SUMMARY PERFORMA PER TAP — SALES PLAN PV (ALL) -->
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2">
+              <h3 class="font-bold uppercase tracking-wider text-[var(--muted-foreground)]">3. Summary Performa per TAP — Sales Plan PV (ALL · Retail SF + Pareto)</h3>
+              <span class="px-2 py-0.5 rounded-full badge-c2 font-semibold">${pvTaps.length} TAP · ALL Denom</span>
+            </div>
+            <span class="text-[var(--muted-foreground)]">Diurutkan berdasarkan ${sortLabel}</span>
+          </div>
+
+          <div class="exec-table-wrap">
+            <table class="exec-table pv-table min-w-[820px]">
+              <thead>
+                <tr>
+                  <th class="text-center w-12">#</th>
+                  <th class="text-left">TAP / Leader</th>
+                  <th class="text-right">Target</th>
+                  <th class="text-right">MTD N-1</th>
+                  <th class="text-right col-kpi-pv">MTD Sales</th>
+                  <th class="text-right">GR %</th>
+                  <th class="text-left min-w-[140px]">Ach %</th>
+                  <th class="text-right">OA / OP</th>
+                  <th class="text-right">Omset VF</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${pvTaps.map((t, i) => {
+                  const rank = i + 1;
+                  const barCol = t.ach >= 20 ? "var(--success)" : (t.ach >= 15 ? "var(--chart-2)" : "var(--warning)");
+                  const txtCol = t.ach >= 20 ? "text-[var(--success)]" : (t.ach >= 15 ? "text-[var(--foreground)]" : "text-[var(--warning)]");
+                  const rCls = rank === 1 ? "rank-1-pv" : (rank <= 3 ? "rank-top-pv" : "rank-n");
+                  return `
+                    <tr class="row-hover">
+                      <td class="text-center"><span class="rank-chip tabular-nums ${rCls}">${rank}</span></td>
+                      <td class="whitespace-nowrap">
+                        <div class="font-bold text-[var(--foreground)]">${escHtml(t.displayTap)}</div>
+                        <div class="text-xs text-[var(--muted-foreground)]">${escHtml(t.leader)}</div>
+                      </td>
+                      <td class="text-right tabular-nums">${fmt(t.tgt)}</td>
+                      <td class="text-right tabular-nums text-[var(--muted-foreground)]">${fmt(t.n1)}</td>
+                      <td class="text-right tabular-nums font-bold text-[var(--chart-2)] col-kpi-pv">${fmt(t.act)}</td>
+                      <td class="text-right tabular-nums font-bold ${t.mom >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${fmtPct(t.mom, true)}</td>
+                      <td class="whitespace-nowrap">
+                        <div class="flex items-center gap-2">
+                          <span class="font-bold tabular-nums w-12 ${txtCol}">${fmtPct(t.ach)}</span>
+                          <div class="flex-1 h-1.5 rounded-full overflow-hidden mf-deck-track min-w-[54px]">
+                            <div class="h-full rounded-full" style="width:${Math.max(3, Math.min(100, t.ach * 2.5))}%; background:${barCol};"></div>
+                          </div>
+                        </div>
+                      </td>
+                      <td class="text-right tabular-nums whitespace-nowrap">
+                        <span class="font-semibold">${fmt(t.oa)}/${fmt(t.pjp)}</span>
+                        <span class="text-[var(--muted-foreground)] ml-1">(OP ${fmt(t.op)})</span>
+                      </td>
+                      <td class="text-right tabular-nums font-semibold whitespace-nowrap">${fmtRp(t.omset)}</td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td class="text-center text-[var(--chart-2)]">Σ</td>
+                  <td class="whitespace-nowrap">
+                    TOTAL ${pvTaps.length} TAP (Retail+Pareto)
+                    <span class="font-normal text-[var(--muted-foreground)] ml-1">· Cluster ALL: ${fmt(pv.act)} / ${fmt(pv.tgt)} (${fmtPct(pv.ach)})</span>
+                  </td>
+                  <td class="text-right tabular-nums">${fmt(pvTapTgt)}</td>
+                  <td class="text-right tabular-nums">${fmt(pvTapN1)}</td>
+                  <td class="text-right tabular-nums text-[var(--chart-2)] col-kpi-pv">${fmt(pvTapAct)}</td>
+                  <td class="text-right tabular-nums ${pvTapMom >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${fmtPct(pvTapMom, true)}</td>
+                  <td class="tabular-nums font-bold">${fmtPct(pvTapAch)}</td>
+                  <td class="text-right tabular-nums whitespace-nowrap">${fmt(pvTapOa)}/${fmt(pvTapPjp)} (OP ${fmt(pvTapOp)})</td>
+                  <td class="text-right tabular-nums whitespace-nowrap">${fmtRp(pvTapOmset)}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+
+        <!-- 4. EXECUTIVE HIGHLIGHTS STRIP (SA & PV) -->
+        ${topSa && lowSa && topPvAch && topPvVol && lowPv ? `
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] px-3.5 py-3 space-y-1">
+            <span class="inline-flex px-2 py-0.5 rounded-md text-xs font-bold badge-info">TOP PERFORMER SA</span>
+            <div class="text-xs font-bold">${escHtml(topSa.tap)} (${escHtml(topSa.leader)}) — ${fmtPct(topSa.ach)}</div>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">Realisasi ${fmt(topSa.act)} pcs (${fmtPct(topSa.mom, true)} MoM) · OA ${fmt(topSa.oa)}/${fmt(topSa.pjp)} (${fmtDec(topSa.oaPct, 1)}%) · Omset ${fmtRp(topSa.omset)}.</p>
+          </div>
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] px-3.5 py-3 space-y-1">
+            <span class="inline-flex px-2 py-0.5 rounded-md text-xs font-bold badge-ok">TOP PERFORMER PV</span>
+            <div class="text-xs font-bold">${escHtml(topPvAch.tap)} (${fmtPct(topPvAch.ach)}) &amp; ${escHtml(topPvVol.tap)} (${fmt(topPvVol.act)} pcs)</div>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">${escHtml(topPvAch.tap)} unggul Ach tertinggi (${fmtPct(topPvAch.mom, true)} MoM); ${escHtml(topPvVol.tap)} kontributor volume terbesar (${fmtRp(topPvVol.omset)}).</p>
+          </div>
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] px-3.5 py-3 space-y-1">
+            <span class="inline-flex px-2 py-0.5 rounded-md text-xs font-bold badge-warn">FOKUS AKSELERASI SA &amp; PV</span>
+            <div class="text-xs font-bold">SA ${escHtml(lowSa.tap)} (${fmtPct(lowSa.ach)}) &amp; PV ${escHtml(lowPv.tap)} (${fmtPct(lowPv.ach)})</div>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">SA ${escHtml(lowSa.tap)} (${fmtPct(lowSa.mom, true)} MoM, OA ${fmtDec(lowSa.oaPct, 0)}%) &amp; PV ${escHtml(lowPv.tap)} (${fmt(lowPv.act)} / ${fmt(lowPv.tgt)} pcs) prioritas dorongan.</p>
+          </div>
+        </div>` : ""}
+      </div>
+
+      <div class="px-4 sm:px-6 py-2.5 bg-[var(--background)] border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+        <span>Sumber Data: ${escHtml(sa.sourceFile)} &amp; ${escHtml(pv.sourceFile)} · Google Drive BEKASI BARU</span>
+        <span class="font-medium">Cluster Garut · Sales Plan SA &amp; PV Executive Deck</span>
+      </div>
+    </section>
+  `;
+}
+
+function downloadSaPvDeckPng() {
+  const { sa, pv } = saPvDeckGetContext();
+  if (!sa || !pv) { toast("Data SA & PV sedang dimuat, coba sesaat lagi."); return; }
+
+  const saTaps = sa.taps;
+  const pvTaps = pv.taps;
+  const topSa    = [...saTaps].sort((a, b) => b.ach - a.ach)[0] || null;
+  const lowSa    = [...saTaps].sort((a, b) => a.ach - b.ach)[0] || null;
+  const topPvAch = [...pvTaps].sort((a, b) => b.ach - a.ach)[0] || null;
+  const topPvVol = [...pvTaps].sort((a, b) => b.act - a.act)[0] || null;
+  const lowPv    = [...pvTaps].sort((a, b) => a.ach - b.ach)[0] || null;
+  const hasHighlights = !!(topSa && lowSa && topPvAch && topPvVol && lowPv);
+
+  const cs = getComputedStyle(document.documentElement);
+  const col = (v, fb) => (cs.getPropertyValue(v) || "").trim() || fb;
+  const bg      = col("--background", "#f8fafc");
+  const card    = col("--card", "#ffffff");
+  const border  = col("--border", "#cbd5e1");
+  const fg      = col("--foreground", "#0f172a");
+  const muted   = col("--muted-foreground", "#475569");
+  const primary = col("--primary", "#d91e2a");
+  const priFg   = col("--primary-foreground", "#ffffff");
+  const success = col("--success", "#15803d");
+  const warning = col("--warning", "#b45309");
+  const error   = col("--error", "#b91c1c");
+  const c2      = col("--chart-2", "#1d4ed8");
+
+  const W = 1360;
+  const rowH = 40;
+  const H = (hasHighlights ? 796 : 664) + (saTaps.length + pvTaps.length) * rowH;
+  const scale = 2;
+
+  const canvas = document.createElement("canvas");
+  canvas.width = W * scale;
+  canvas.height = H * scale;
+  const ctx = canvas.getContext("2d");
+  ctx.scale(scale, scale);
+
+  const font = (s, w = "normal") => `${w} ${s}px ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif`;
+  const rRect = (x, y, w, h, r) => {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  };
+  const drawWrapped = (text, x, startY, maxW, lineH, maxLines = 2) => {
+    const words = String(text || "").split(/\s+/);
+    let line = "", cy = startY, linesDrawn = 0;
+    for (let i = 0; i < words.length; i++) {
+      const test = line ? line + " " + words[i] : words[i];
+      if (ctx.measureText(test).width > maxW && line) {
+        linesDrawn++;
+        if (linesDrawn >= maxLines) {
+          let t = line;
+          while (t.length > 3 && ctx.measureText(t + "…").width > maxW) t = t.slice(0, -1);
+          ctx.fillText(t + "…", x, cy);
+          return;
+        }
+        ctx.fillText(line, x, cy);
+        line = words[i];
+        cy += lineH;
+      } else line = test;
+    }
+    if (line) ctx.fillText(line, x, cy);
+  };
+
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  const pad = 28, cw = W - pad * 2, ch = H - pad * 2, lx = pad + 28, tw = cw - 56;
+  rRect(pad, pad, cw, ch, 16);
+  ctx.fillStyle = card;
+  ctx.fill();
+  ctx.strokeStyle = border;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  ctx.save();
+  rRect(pad, pad, cw, ch, 16);
+  ctx.clip();
+  ctx.fillStyle = primary;
+  ctx.fillRect(pad, pad, cw, 7);
+  ctx.fillStyle = bg;
+  ctx.fillRect(pad, pad + 7, cw, 114);
+  ctx.strokeStyle = border;
+  ctx.beginPath();
+  ctx.moveTo(pad, pad + 121);
+  ctx.lineTo(pad + cw, pad + 121);
+  ctx.stroke();
+  ctx.restore();
+
+  const periodText = pv.period || sa.period || "MTD";
+  const syncedText = pv.lastUpdated || sa.lastUpdated || "Live Drive";
+  const leaderText = pv.leader || sa.leader || "Ahmad Ramdhani";
+
+  // Header Left
+  rRect(lx, pad + 22, 198, 24, 12);
+  ctx.fillStyle = primary;
+  ctx.fill();
+  ctx.fillStyle = priFg;
+  ctx.font = font(12, "700");
+  ctx.fillText("CLUSTER GARUT · SA & PV", lx + 14, pad + 38);
+
+  ctx.fillStyle = muted;
+  ctx.font = font(12, "600");
+  ctx.fillText(`${periodText}  ·  Sync: ${syncedText}`, lx + 212, pad + 38);
+
+  ctx.fillStyle = fg;
+  ctx.font = font(22, "800");
+  ctx.fillText("EXECUTIVE DECK REPORT — SALES PLAN SA & PV (ALL)", lx, pad + 76);
+
+  ctx.fillStyle = muted;
+  ctx.font = font(13, "400");
+  ctx.fillText(`Leader: ${leaderText} · Ringkasan Cluster Garut & Performa per TAP (${saTaps.length} TAP · ${fmt(sa.pjp || pv.pjp)} Outlet PJP)`, lx, pad + 100);
+
+  // Header Right Dual Hero Box
+  const hx = pad + cw - 418;
+  rRect(hx, pad + 22, 390, 82, 12);
+  ctx.fillStyle = card;
+  ctx.fill();
+  ctx.strokeStyle = primary;
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+
+  ctx.strokeStyle = border;
+  ctx.beginPath();
+  ctx.moveTo(hx + 195, pad + 34);
+  ctx.lineTo(hx + 195, pad + 92);
+  ctx.stroke();
+
+  // SA Hero
+  ctx.fillStyle = primary;
+  ctx.font = font(11, "800");
+  ctx.fillText("SA ALL", hx + 16, pad + 42);
+  ctx.textAlign = "right";
+  ctx.fillText(fmtPct(sa.ach), hx + 180, pad + 42);
+  ctx.textAlign = "left";
+  ctx.fillStyle = fg;
+  ctx.font = font(20, "800");
+  ctx.fillText(fmt(sa.act) + " pcs", hx + 16, pad + 70);
+  ctx.fillStyle = sa.mom >= 0 ? success : error;
+  ctx.font = font(11, "700");
+  ctx.fillText(`${fmtPct(sa.mom, true)} MoM · ${fmtRp(sa.omset)}`, hx + 16, pad + 90);
+
+  // PV Hero
+  ctx.fillStyle = c2;
+  ctx.font = font(11, "800");
+  ctx.fillText("PV ALL", hx + 210, pad + 42);
+  ctx.textAlign = "right";
+  ctx.fillText(fmtPct(pv.ach), hx + 374, pad + 42);
+  ctx.textAlign = "left";
+  ctx.fillStyle = fg;
+  ctx.font = font(20, "800");
+  ctx.fillText(fmt(pv.act) + " pcs", hx + 210, pad + 70);
+  ctx.fillStyle = pv.mom >= 0 ? success : error;
+  ctx.font = font(11, "700");
+  ctx.fillText(`${fmtPct(pv.mom, true)} MoM · ${fmtRp(pv.omset)}`, hx + 210, pad + 90);
+
+  // 1. Two Cluster Summary Cards
+  let y = pad + 144;
+  ctx.fillStyle = muted;
+  ctx.font = font(12, "700");
+  ctx.fillText("1. RINGKASAN EKSEKUTIF CLUSTER GARUT — SALES PLAN SA & PV (ALL)", lx, y);
+  y += 14;
+
+  const scW = (tw - 20) / 2, scH = 148;
+  const saSimpAch = sa.simp.tgt > 0 ? (sa.simp.act / sa.simp.tgt) * 100 : 0;
+  const saByuAch  = sa.byu.tgt > 0 ? (sa.byu.act / sa.byu.tgt) * 100 : 0;
+  const pvRetAch  = pv.retail.tgt > 0 ? (pv.retail.act / pv.retail.tgt) * 100 : 0;
+  const pvParAch  = pv.pareto.tgt > 0 ? (pv.pareto.act / pv.pareto.tgt) * 100 : 0;
+
+  const cards = [
+    {
+      title: "SALES PLAN SA (ALL)", sub: `Perdana SIMPATI + BYU · ${sa.period}`,
+      act: `${fmt(sa.act)} / ${fmt(sa.tgt)} pcs`, ach: sa.ach, mom: sa.mom, n1: fmt(sa.n1),
+      accent: primary,
+      foot: [
+        `SIMPATI: ${fmt(sa.simp.act)} (${fmtPct(saSimpAch)})`,
+        `BYU: ${fmt(sa.byu.act)} (${fmtPct(saByuAch)})`,
+        `OA: ${fmt(sa.oa)}/${fmt(sa.pjp)}`,
+        `SO: ${fmt(sa.soN)} (${fmtPct(sa.soMom, true)})`
+      ]
+    },
+    {
+      title: "SALES PLAN PV (ALL)", sub: `Voucher Fisik Retail SF + Pareto · ${pv.period}`,
+      act: `${fmt(pv.act)} / ${fmt(pv.tgt)} pcs`, ach: pv.ach, mom: pv.mom, n1: fmt(pv.n1),
+      accent: c2,
+      foot: [
+        `Retail: ${fmt(pv.retail.act)} (${fmtPct(pvRetAch)})`,
+        `Pareto: ${fmt(pv.pareto.act)} (${fmtPct(pvParAch)})`,
+        `OA: ${fmt(pv.oa)}/${fmt(pv.pjp)} (OP ${fmt(pv.op)})`,
+        `Redeem: ${fmt(pv.redN)} (${fmtPct(pv.redMom, true)})`
+      ]
+    }
+  ];
+
+  cards.forEach((c, idx) => {
+    const cx = lx + idx * (scW + 20);
+    rRect(cx, y, scW, scH, 12);
+    ctx.fillStyle = bg;
+    ctx.fill();
+    ctx.strokeStyle = c.accent;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    ctx.fillStyle = fg;
+    ctx.font = font(14, "800");
+    ctx.fillText(c.title, cx + 16, y + 26);
+    ctx.fillStyle = muted;
+    ctx.font = font(12, "400");
+    ctx.fillText(c.sub, cx + 16, y + 44);
+
+    ctx.textAlign = "right";
+    ctx.fillStyle = c.accent;
+    ctx.font = font(14, "800");
+    ctx.fillText("Ach " + fmtPct(c.ach), cx + scW - 16, y + 28);
+    ctx.fillStyle = c.mom >= 0 ? success : error;
+    ctx.font = font(12, "700");
+    ctx.fillText(`${fmtPct(c.mom, true)} MoM (N-1: ${c.n1})`, cx + scW - 16, y + 46);
+    ctx.textAlign = "left";
+
+    ctx.fillStyle = fg;
+    ctx.font = font(21, "800");
+    ctx.fillText(c.act, cx + 16, y + 78);
+
+    rRect(cx + 16, y + 90, scW - 32, 8, 4);
+    ctx.fillStyle = border;
+    ctx.fill();
+    rRect(cx + 16, y + 90, Math.max(12, ((scW - 32) * Math.min(100, c.ach)) / 100), 8, 4);
+    ctx.fillStyle = c.accent;
+    ctx.fill();
+
+    ctx.fillStyle = muted;
+    ctx.font = font(11, "600");
+    ctx.fillText(c.foot.join("   ·   "), cx + 16, y + 126);
+  });
+
+  function drawTapTable(sectionTitle, rows, accent, mode) {
+    y += 28;
+    ctx.fillStyle = muted;
+    ctx.font = font(12, "700");
+    ctx.fillText(sectionTitle, lx, y);
+    y += 12;
+
+    const th = 36 + rows.length * rowH + 40;
+    rRect(lx, y, tw, th, 10);
+    ctx.fillStyle = card;
+    ctx.fill();
+    ctx.strokeStyle = border;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.fillStyle = bg;
+    ctx.fillRect(lx + 1, y + 1, tw - 2, 34);
+
+    const cols = [
+      { l: "#", x: lx + 24, a: "center" },
+      { l: "TAP / LEADER", x: lx + 52, a: "left" },
+      { l: "TARGET", x: lx + 430, a: "right" },
+      { l: mode === "SA" ? "N-1" : "MTD N-1", x: lx + 545, a: "right" },
+      { l: mode === "SA" ? "ACTUAL" : "MTD SALES", x: lx + 675, a: "right" },
+      { l: mode === "SA" ? "MOM %" : "GR %", x: lx + 785, a: "right" },
+      { l: "ACH %", x: lx + 890, a: "right" },
+      { l: mode === "SA" ? "OA / PJP" : "OA / OP", x: lx + 1070, a: "right" },
+      { l: mode === "SA" ? "OMSET NOTA" : "OMSET VF", x: lx + tw - 14, a: "right" }
+    ];
+    ctx.fillStyle = muted;
+    ctx.font = font(11, "700");
+    cols.forEach(c => { ctx.textAlign = c.a; ctx.fillText(c.l, c.x, y + 22); });
+
+    rows.forEach((t, idx) => {
+      const ry = y + 36 + idx * rowH;
+      ctx.strokeStyle = border;
+      ctx.beginPath(); ctx.moveTo(lx, ry); ctx.lineTo(lx + tw, ry); ctx.stroke();
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = idx === 0 ? accent : fg;
+      ctx.font = font(12, "800");
+      ctx.fillText(String(idx + 1), cols[0].x, ry + 25);
+
+      ctx.textAlign = "left";
+      ctx.fillStyle = fg;
+      ctx.font = font(12, "700");
+      ctx.fillText(mode === "PV" ? t.displayTap : t.tap, cols[1].x, ry + 17);
+      ctx.fillStyle = muted;
+      ctx.font = font(11, "400");
+      ctx.fillText(t.leader, cols[1].x, ry + 32);
+
+      const oaStr = mode === "SA"
+        ? `${fmt(t.oa)}/${fmt(t.pjp)} (${fmtDec(t.oaPct, 0)}%)`
+        : `${fmt(t.oa)}/${fmt(t.pjp)} (OP ${fmt(t.op)})`;
+      const vals = [
+        { i: 2, t: fmt(t.tgt), c: fg, w: "500" },
+        { i: 3, t: fmt(t.n1), c: muted, w: "500" },
+        { i: 4, t: fmt(t.act), c: accent, w: "800" },
+        { i: 5, t: fmtPct(t.mom, true), c: t.mom >= 0 ? success : error, w: "700" },
+        { i: 6, t: fmtPct(t.ach), c: (mode === "SA" ? t.ach >= 25 : t.ach >= 20) ? success : fg, w: "800" },
+        { i: 7, t: oaStr, c: fg, w: "600" },
+        { i: 8, t: fmtRp(t.omset), c: fg, w: "700" }
+      ];
+      vals.forEach(v => {
+        ctx.textAlign = cols[v.i].a;
+        ctx.fillStyle = v.c;
+        ctx.font = font(12, v.w);
+        ctx.fillText(v.t, cols[v.i].x, ry + 25);
+      });
+    });
+
+    const sumK = k => rows.reduce((a, r) => a + (Number(r[k]) || 0), 0);
+    const sTgt = sumK("tgt"), sN1 = sumK("n1"), sAct = sumK("act"), sPjp = sumK("pjp"), sOa = sumK("oa"), sOp = sumK("op"), sOm = sumK("omset");
+    const sAch = sTgt > 0 ? (sAct / sTgt * 100) : 0;
+    const sMom = sN1 > 0 ? ((sAct / sN1 - 1) * 100) : 0;
+    const fy = y + 36 + rows.length * rowH;
+    ctx.fillStyle = bg;
+    ctx.fillRect(lx + 1, fy, tw - 2, 39);
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(lx, fy); ctx.lineTo(lx + tw, fy); ctx.stroke();
+
+    const fOa = mode === "SA"
+      ? `${fmt(sOa)}/${fmt(sPjp)} (${fmtDec(sPjp > 0 ? sOa / sPjp * 100 : 0, 0)}%)`
+      : `${fmt(sOa)}/${fmt(sPjp)} (OP ${fmt(sOp)})`;
+    const clusterNote = mode === "SA"
+      ? `TOTAL ${rows.length} TAP (SF+DS) · Cluster ALL: ${fmt(sa.act)}`
+      : `TOTAL ${rows.length} TAP (Retail+Pareto) · Cluster ALL: ${fmt(pv.act)}`;
+    const fVals = [
+      { i: 0, t: "Σ", c: accent },
+      { i: 1, t: clusterNote, c: fg },
+      { i: 2, t: fmt(sTgt), c: fg },
+      { i: 3, t: fmt(sN1), c: fg },
+      { i: 4, t: fmt(sAct), c: accent },
+      { i: 5, t: fmtPct(sMom, true), c: sMom >= 0 ? success : error },
+      { i: 6, t: fmtPct(sAch), c: fg },
+      { i: 7, t: fOa, c: fg },
+      { i: 8, t: fmtRp(sOm), c: fg }
+    ];
+    fVals.forEach(fv => {
+      ctx.textAlign = cols[fv.i].a;
+      ctx.fillStyle = fv.c;
+      ctx.font = font(12, "800");
+      ctx.fillText(fv.t, cols[fv.i].x, fy + 25);
+    });
+    ctx.textAlign = "left";
+    y += th;
+  }
+
+  y += scH;
+  drawTapTable(`2. SUMMARY PERFORMA PER TAP — SALES PLAN SA (ALL · ${saTaps.length} TAP · SF + DS)`, saTaps, primary, "SA");
+  drawTapTable(`3. SUMMARY PERFORMA PER TAP — SALES PLAN PV (ALL · ${pvTaps.length} TAP · RETAIL SF + PARETO)`, pvTaps, c2, "PV");
+
+  if (hasHighlights) {
+    const hy = y + 22, hlGap = 16, hlW = (tw - hlGap * 2) / 3, hlH = 110;
+    const highlights = [
+      { badge: "TOP PERFORMER SA", color: primary, title: `${topSa.tap} (${topSa.leader}) — ${fmtPct(topSa.ach)}`, detail: `Realisasi ${fmt(topSa.act)} pcs (${fmtPct(topSa.mom, true)} MoM) · OA ${fmt(topSa.oa)}/${fmt(topSa.pjp)} (${fmtDec(topSa.oaPct, 1)}%) · Omset ${fmtRp(topSa.omset)}.` },
+      { badge: "TOP PERFORMER PV", color: success, title: `${topPvAch.tap} (${fmtPct(topPvAch.ach)}) & ${topPvVol.tap} (${fmt(topPvVol.act)} pcs)`, detail: `${topPvAch.tap} unggul Ach tertinggi (${fmtPct(topPvAch.mom, true)} MoM); ${topPvVol.tap} kontributor volume terbesar (${fmtRp(topPvVol.omset)}).` },
+      { badge: "FOKUS AKSELERASI SA & PV", color: warning, title: `SA ${lowSa.tap} (${fmtPct(lowSa.ach)}) & PV ${lowPv.tap} (${fmtPct(lowPv.ach)})`, detail: `SA ${lowSa.tap} (${fmtPct(lowSa.mom, true)} MoM, OA ${fmtDec(lowSa.oaPct, 0)}%) & PV ${lowPv.tap} (${fmt(lowPv.act)} / ${fmt(lowPv.tgt)} pcs) prioritas dorongan.` }
+    ];
+
+    highlights.forEach((h, idx) => {
+      const hxC = lx + idx * (hlW + hlGap);
+      rRect(hxC, hy, hlW, hlH, 12);
+      ctx.fillStyle = bg; ctx.fill();
+      ctx.strokeStyle = border; ctx.lineWidth = 1; ctx.stroke();
+
+      ctx.font = font(11, "700");
+      const pillW = ctx.measureText(h.badge).width + 18;
+      rRect(hxC + 16, hy + 14, pillW, 22, 6);
+      ctx.save();
+      ctx.globalAlpha = 0.16; ctx.fillStyle = h.color; ctx.fill();
+      ctx.globalAlpha = 0.35; ctx.strokeStyle = h.color; ctx.lineWidth = 1; ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = h.color;
+      ctx.font = font(11, "700");
+      ctx.fillText(h.badge, hxC + 25, hy + 29);
+
+      ctx.fillStyle = fg;
+      ctx.font = font(13, "700");
+      drawWrapped(h.title, hxC + 16, hy + 54, hlW - 32, 16, 1);
+
+      ctx.fillStyle = muted;
+      ctx.font = font(12, "400");
+      drawWrapped(h.detail, hxC + 16, hy + 76, hlW - 32, 17, 2);
+    });
+  }
+
+  // Slide Footer
+  const footerSepY = pad + ch - 40;
+  ctx.strokeStyle = border; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(pad, footerSepY); ctx.lineTo(pad + cw, footerSepY); ctx.stroke();
+
+  ctx.textAlign = "left";
+  ctx.fillStyle = muted; ctx.font = font(12, "500");
+  ctx.fillText(`Sumber Data: ${sa.sourceFile} & ${pv.sourceFile} · Google Drive BEKASI BARU`, lx, pad + ch - 16);
+  ctx.textAlign = "right";
+  ctx.fillText("Cluster Garut · Sales Plan SA & PV Executive Deck", pad + cw - 28, pad + ch - 16);
+
+  const safePeriod = String(periodText).replace(/[^a-zA-Z0-9]+/g, "_");
+  const a = document.createElement("a");
+  a.download = `Deck_Report_Sales_Plan_SA_PV_${safePeriod}.png`;
+  a.href = canvas.toDataURL("image/png");
+  a.click();
+  toast("Deck Report SA & PV PNG HD berhasil diunduh!");
+}
+
+/* ============================================================================
    MAIN RENDER LOOP (TRI-MODE: SA, PV & MANAGEMENT FEE)
    ============================================================================ */
 function render() {
   window.__chartTips = [];
   const gf = document.getElementById("global-filters");
-  if (gf) gf.style.display = (state.mode === "MF" && state.tab === "deck") ? "none" : "";
+  if (gf) gf.style.display = (state.tab === "deck") ? "none" : "";
   const main = document.getElementById("main-view");
   if (state.mode === "MF") {
     if (!MF_DATA) { main.innerHTML = ""; return; }
@@ -9512,6 +10492,7 @@ function render() {
     return;
   }
   if (state.mode === "PV") {
+    if (state.tab === "deck") { main.innerHTML = renderSaPvDeckReport(); return; }
     if (!PV_DATA) { main.innerHTML = ""; return; }
     if (state.tab === "overview") main.innerHTML = renderPvOverview();
     else if (state.tab === "sf") main.innerHTML = renderPvSF();
@@ -9525,6 +10506,7 @@ function render() {
   else if (state.tab === "stso") main.innerHTML = renderStSo();
   else if (state.tab === "stock") main.innerHTML = renderStock();
   else if (state.tab === "pjp") main.innerHTML = renderPJP();
+  else if (state.tab === "deck") main.innerHTML = renderSaPvDeckReport();
 }
 
 initChrome();
