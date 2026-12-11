@@ -2,40 +2,40 @@
   "schemaVersion": 1,
   "source": "github-actions",
   "folderId": "1nE9FB3VIGKuNMwGh5D0QVKHfMbEejxqS",
-  "syncedAt": "2026-12-11T07:43:43.187Z",
-  "syncedAtWib": "11 Des 2026, 14.43 WIB",
+  "syncedAt": "2026-12-11T09:48:36.269Z",
+  "syncedAtWib": "11 Des 2026, 16.48 WIB",
   "datasets": {
     "SA": {
       "file": "data/sa.json",
       "fileName": "SALES PLAN SA V2.xlsx",
       "fileId": "1WOKQEAescnKEW7pNzUNxWIIHWQTQr7Hx",
       "period": "Des (MTD Hari 1–10)",
-      "modifiedTime": "2026-12-11T07:43:43.187Z",
-      "syncedAt": "2026-12-11T07:43:43.187Z",
-      "syncedAtWib": "11 Des 2026, 14.43 WIB",
-      "hash": "a76b91162dc2",
-      "bytes": 342029
+      "modifiedTime": "2026-12-11T09:48:36.269Z",
+      "syncedAt": "2026-12-11T09:48:36.269Z",
+      "syncedAtWib": "11 Des 2026, 16.48 WIB",
+      "hash": "5a9adf4fdb8e",
+      "bytes": 342045
     },
     "PV": {
       "file": "data/pv.json",
       "fileName": "SALES PLAN PV GARUT.xlsx",
       "fileId": "1CoSnVBlkmBXfiGd0BJjuE4A-L_oIoGEV",
       "period": "Des 2026 (MTD Hari 1–10 · W2)",
-      "modifiedTime": "2026-12-11T07:43:43.187Z",
-      "syncedAt": "2026-12-11T07:43:43.187Z",
-      "syncedAtWib": "11 Des 2026, 14.43 WIB",
-      "hash": "79904518aebe",
-      "bytes": 863740
+      "modifiedTime": "2026-12-11T09:48:36.269Z",
+      "syncedAt": "2026-12-11T09:48:36.269Z",
+      "syncedAtWib": "11 Des 2026, 16.48 WIB",
+      "hash": "2706ba3957ac",
+      "bytes": 863789
     },
     "MF": {
       "file": "data/mf.json",
       "fileName": "REPORT ST & MANFEE DESEMBER.xlsx",
       "fileId": "1mGf9ayNfsK7DIWQx_oXDY6c0J3MGCmSv",
       "period": "Update 10 Desember 2026",
-      "modifiedTime": "2026-12-11T07:43:43.187Z",
-      "syncedAt": "2026-12-11T07:43:43.187Z",
-      "syncedAtWib": "11 Des 2026, 14.43 WIB",
-      "hash": "0e1d54a4eb5a",
+      "modifiedTime": "2026-12-11T09:48:36.269Z",
+      "syncedAt": "2026-12-11T09:48:36.269Z",
+      "syncedAtWib": "11 Des 2026, 16.48 WIB",
+      "hash": "ef10cd937669",
       "bytes": 139930
     }
   }
