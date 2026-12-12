@@ -2,18 +2,18 @@
   "schemaVersion": 1,
   "source": "github-actions",
   "folderId": "1nE9FB3VIGKuNMwGh5D0QVKHfMbEejxqS",
-  "syncedAt": "2026-12-12T09:21:00.356Z",
-  "syncedAtWib": "12 Des 2026, 16.21 WIB",
+  "syncedAt": "2026-12-12T11:00:12.090Z",
+  "syncedAtWib": "12 Des 2026, 18.00 WIB",
   "datasets": {
     "SA": {
       "file": "data/sa.json",
       "fileName": "SALES PLAN SA V2.xlsx",
       "fileId": "1WOKQEAescnKEW7pNzUNxWIIHWQTQr7Hx",
       "period": "Des (MTD Hari 1–11)",
-      "modifiedTime": "2026-12-12T09:21:00.356Z",
-      "syncedAt": "2026-12-12T09:21:00.356Z",
-      "syncedAtWib": "12 Des 2026, 16.21 WIB",
-      "hash": "bcc5aed1d7bf",
+      "modifiedTime": "2026-12-12T11:00:12.090Z",
+      "syncedAt": "2026-12-12T11:00:12.090Z",
+      "syncedAtWib": "12 Des 2026, 18.00 WIB",
+      "hash": "a3563387632e",
       "bytes": 342241
     },
     "PV": {
@@ -21,10 +21,10 @@
       "fileName": "SALES PLAN PV GARUT.xlsx",
       "fileId": "1CoSnVBlkmBXfiGd0BJjuE4A-L_oIoGEV",
       "period": "Des 2026 (MTD Hari 1–11 · W2)",
-      "modifiedTime": "2026-12-12T09:21:00.356Z",
-      "syncedAt": "2026-12-12T09:21:00.356Z",
-      "syncedAtWib": "12 Des 2026, 16.21 WIB",
-      "hash": "7fff1e358619",
+      "modifiedTime": "2026-12-12T11:00:12.090Z",
+      "syncedAt": "2026-12-12T11:00:12.090Z",
+      "syncedAtWib": "12 Des 2026, 18.00 WIB",
+      "hash": "6f3f4fbf1c15",
       "bytes": 865017
     },
     "MF": {
@@ -32,10 +32,10 @@
       "fileName": "REPORT ST & MANFEE DESEMBER.xlsx",
       "fileId": "1mGf9ayNfsK7DIWQx_oXDY6c0J3MGCmSv",
       "period": "Update 11 Desember 2026",
-      "modifiedTime": "2026-12-12T09:21:00.356Z",
-      "syncedAt": "2026-12-12T09:21:00.356Z",
-      "syncedAtWib": "12 Des 2026, 16.21 WIB",
-      "hash": "be06acdd653f",
+      "modifiedTime": "2026-12-12T11:00:12.090Z",
+      "syncedAt": "2026-12-12T11:00:12.090Z",
+      "syncedAtWib": "12 Des 2026, 18.00 WIB",
+      "hash": "cf18c942b124",
       "bytes": 140608
     }
   }
