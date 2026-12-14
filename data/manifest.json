@@ -2,41 +2,41 @@
   "schemaVersion": 1,
   "source": "github-actions",
   "folderId": "1nE9FB3VIGKuNMwGh5D0QVKHfMbEejxqS",
-  "syncedAt": "2026-12-13T15:02:15.630Z",
-  "syncedAtWib": "13 Des 2026, 22.02 WIB",
+  "syncedAt": "2026-12-14T01:30:14.347Z",
+  "syncedAtWib": "14 Des 2026, 08.30 WIB",
   "datasets": {
     "SA": {
       "file": "data/sa.json",
       "fileName": "SALES PLAN SA V2.xlsx",
       "fileId": "1WOKQEAescnKEW7pNzUNxWIIHWQTQr7Hx",
-      "period": "Des (MTD Hari 1–11)",
-      "modifiedTime": "2026-12-13T15:02:15.630Z",
-      "syncedAt": "2026-12-13T15:02:15.630Z",
-      "syncedAtWib": "13 Des 2026, 22.02 WIB",
-      "hash": "5c24fe4c797a",
-      "bytes": 342241
+      "period": "Des (MTD Hari 1–13)",
+      "modifiedTime": "2026-12-14T01:30:14.347Z",
+      "syncedAt": "2026-12-14T01:30:14.347Z",
+      "syncedAtWib": "14 Des 2026, 08.30 WIB",
+      "hash": "90de3273ef01",
+      "bytes": 342464
     },
     "PV": {
       "file": "data/pv.json",
       "fileName": "SALES PLAN PV GARUT.xlsx",
       "fileId": "1CoSnVBlkmBXfiGd0BJjuE4A-L_oIoGEV",
-      "period": "Des 2026 (MTD Hari 1–11 · W2)",
-      "modifiedTime": "2026-12-13T15:02:15.630Z",
-      "syncedAt": "2026-12-13T15:02:15.630Z",
-      "syncedAtWib": "13 Des 2026, 22.02 WIB",
-      "hash": "a43ed95b902e",
-      "bytes": 865017
+      "period": "Des 2026 (MTD Hari 1–13 · W2)",
+      "modifiedTime": "2026-12-14T01:30:14.347Z",
+      "syncedAt": "2026-12-14T01:30:14.347Z",
+      "syncedAtWib": "14 Des 2026, 08.30 WIB",
+      "hash": "2414ca33d990",
+      "bytes": 866360
     },
     "MF": {
       "file": "data/mf.json",
       "fileName": "REPORT ST & MANFEE DESEMBER.xlsx",
       "fileId": "1mGf9ayNfsK7DIWQx_oXDY6c0J3MGCmSv",
-      "period": "Update 11 Desember 2026",
-      "modifiedTime": "2026-12-13T15:02:15.630Z",
-      "syncedAt": "2026-12-13T15:02:15.630Z",
-      "syncedAtWib": "13 Des 2026, 22.02 WIB",
-      "hash": "d84acfca4782",
-      "bytes": 140608
+      "period": "Update 13 Desember 2026",
+      "modifiedTime": "2026-12-14T01:30:14.347Z",
+      "syncedAt": "2026-12-14T01:30:14.347Z",
+      "syncedAtWib": "14 Des 2026, 08.30 WIB",
+      "hash": "192039612472",
+      "bytes": 140825
     }
   }
 }
