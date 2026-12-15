@@ -411,11 +411,11 @@
       padding-bottom: 16px;
     }
     @media print {
-      #app-sidebar, header.exec-topbar, #portal-footer, #mf-deck-control-bar, #sa-deck-control-bar, #pv-deck-control-bar, #mf-deck-exit-bar {
+      #app-sidebar, header.exec-topbar, #portal-footer, #mf-deck-control-bar, #sa-deck-control-bar, #pv-deck-control-bar, #cvm-deck-control-bar, #mf-deck-exit-bar {
         display: none !important;
       }
       #portal-workspace-wrap { max-width: 100% !important; padding: 0 !important; }
-      #mf-deck-canvas, #sa-deck-canvas, #pv-deck-canvas { box-shadow: none !important; border-radius: 0 !important; }
+      #mf-deck-canvas, #sa-deck-canvas, #pv-deck-canvas, #cvm-deck-canvas { box-shadow: none !important; border-radius: 0 !important; }
     }
   </style>
 </head>
@@ -567,6 +567,7 @@
               </div>
               <div id="denom-filter-group" class="hidden flex-wrap gap-1.5"></div>
               <div id="mf-param-filter-group" class="hidden flex-wrap gap-1.5"></div>
+              <div id="cvm-scope-filter-group" class="hidden flex-wrap gap-1.5"></div>
             </div>
           </div>
         </header>
@@ -605,8 +606,8 @@
     <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-4 sm:p-5 space-y-4 shadow-xl text-xs">
       <div class="flex items-start justify-between gap-3 border-b border-[var(--border)] pb-3">
         <div>
-          <h2 class="text-base font-semibold">Auto-Sync Harian Google Drive — Folder BEKASI BARU (SA, PV &amp; Manfee)</h2>
-          <p class="text-[var(--muted-foreground)] mt-0.5">Upload file <code>SALES PLAN SA</code>, <code>SALES PLAN PV GARUT</code>, maupun <code>Report ST &amp; manfee Desember</code> ke folder Google Drive <strong>BEKASI BARU</strong> — dashboard otomatis menarik data harian sesuai modul <strong>SA / PV / Manfee</strong>.</p>
+          <h2 class="text-base font-semibold">Auto-Sync Harian Google Drive — Folder BEKASI BARU (SA, PV, Manfee &amp; CVM)</h2>
+          <p class="text-[var(--muted-foreground)] mt-0.5">Upload file <code>SALES PLAN SA</code>, <code>SALES PLAN PV GARUT</code>, <code>Report ST &amp; manfee Desember</code>, maupun <code>TRACKING CVM</code> ke folder Google Drive <strong>BEKASI BARU</strong> — dashboard otomatis menarik data harian sesuai modul.</p>
         </div>
         <button id="drive-modal-close" type="button" class="text-xs px-2.5 py-1 rounded-md border border-[var(--border)] hover:bg-[var(--secondary)]">Tutup</button>
       </div>
@@ -617,7 +618,7 @@
           <a href="https://drive.google.com/drive/u/0/folders/1nE9FB3VIGKuNMwGh5D0QVKHfMbEejxqS" target="_blank" rel="noopener" class="font-medium text-[var(--link)] underline">Buka Folder BEKASI BARU &rarr;</a>
         </div>
         <div class="font-mono text-[11px] text-[var(--muted-foreground)]">Folder ID: 1nE9FB3VIGKuNMwGh5D0QVKHfMbEejxqS</div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 text-[11px]">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 pt-1 text-[11px]">
           <div class="px-2.5 py-1.5 rounded bg-[var(--card)] border border-[var(--border)] space-y-0.5">
             <div><span class="font-semibold text-[var(--primary)]">SA:</span> <span id="drive-cat-sa" class="text-[var(--muted-foreground)]">Menunggu cek koneksi...</span></div>
             <div id="drive-last-sa" class="text-[10px] text-[var(--muted-foreground)]">Sync terakhir: -</div>
@@ -630,12 +631,16 @@
             <div><span class="font-semibold text-[var(--primary)]">Manfee:</span> <span id="drive-cat-mf" class="text-[var(--muted-foreground)]">Menunggu cek koneksi...</span></div>
             <div id="drive-last-mf" class="text-[10px] text-[var(--muted-foreground)]">Sync terakhir: -</div>
           </div>
+          <div class="px-2.5 py-1.5 rounded bg-[var(--card)] border border-[var(--border)] space-y-0.5">
+            <div><span class="font-semibold text-[var(--primary)]">CVM:</span> <span id="drive-cat-cvm" class="text-[var(--muted-foreground)]">Menunggu cek koneksi...</span></div>
+            <div id="drive-last-cvm" class="text-[10px] text-[var(--muted-foreground)]">Sync terakhir: -</div>
+          </div>
         </div>
       </div>
 
       <div class="space-y-2.5">
         <div>
-          <label class="block font-semibold mb-1">URL Endpoint Sync (Google Apps Script v4/v5 Web App <code>/exec</code> atau <code>/api/drive-sync</code>)</label>
+          <label class="block font-semibold mb-1">URL Endpoint Sync (Google Apps Script v5/v6 Web App <code>/exec</code> atau <code>/api/drive-sync</code>)</label>
           <input id="drive-endpoint-input" type="url" placeholder="https://script.google.com/macros/s/.../exec  atau  /api/drive-sync" class="w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] font-mono focus:outline-none" />
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
@@ -652,10 +657,10 @@
 
       <div id="drive-sync-log" class="hidden p-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)]"></div>
 
-      <!-- Ready-to-deploy Google Apps Script v5 snippet -->
+      <!-- Ready-to-deploy Google Apps Script v6 snippet -->
       <details class="border border-[var(--border)] rounded-lg bg-[var(--background)]">
         <summary class="px-3 py-2 cursor-pointer font-semibold flex items-center justify-between select-none">
-          <span>Panduan &amp; Script Google Apps Script (<code>Code.gs</code> v5 — Auto-Sync SA, PV &amp; Manfee Folder BEKASI BARU)</span>
+          <span>Panduan &amp; Script Google Apps Script (<code>Code.gs</code> v6 — Auto-Sync SA, PV, Manfee &amp; CVM Folder BEKASI BARU)</span>
           <span class="text-[11px] text-[var(--link)]">Klik untuk buka/salin</span>
         </summary>
         <div class="p-3 pt-1 space-y-2 border-t border-[var(--border)]">
@@ -730,23 +735,30 @@ const MODE_CONFIG = {
     match: "Report ST & manfee Desember",
     defaultFile: "Report ST & manfee Desember.xlsx",
     tapAliases: { LIMBANGAN: "TAP CIBIUK", PAHLAWAN: "TAP GARUT KOTA" }
+  },
+  CVM: {
+    code: "CVM",
+    title: "Tracking VAS & CVM",
+    match: "Tracking CVM",
+    defaultFile: "TRACKING CVM DESEMBER.xlsx"
   }
 };
 
 const GAS_V4_SOURCE = `/**
- * Google Apps Script v5 — Multi-File Auto-Sync Bridge (SA, PV & Management Fee)
+ * Google Apps Script v6 — Multi-File Auto-Sync Bridge (SA, PV, Management Fee & Tracking CVM)
  * Folder Google Drive: "BEKASI BARU"
  * Folder ID: 1nE9FB3VIGKuNMwGh5D0QVKHfMbEejxqS
  *
- * Fitur v5:
- * - Mendukung 3 kategori file sekaligus di folder yang sama:
- *   1) SA : "SALES PLAN SA V2.xlsx" (?category=SA)
- *   2) PV : "Sales Plan PV Garut.xlsx" (?category=PV)
- *   3) MF : "Report ST & manfee Desember" (?category=MF)
+ * Fitur v6:
+ * - Mendukung 4 kategori file sekaligus di folder yang sama:
+ *   1) SA  : "SALES PLAN SA V2.xlsx" (?category=SA)
+ *   2) PV  : "Sales Plan PV Garut.xlsx" (?category=PV)
+ *   3) MF  : "Report ST & manfee Desember" (?category=MF)
+ *   4) CVM : "TRACKING CVM DESEMBER.xlsx" (?category=CVM)
  * - Normalisasi nama file (mengabaikan perbedaan huruf besar/kecil, "&", "_", "-", spasi ganda)
- *   sehingga "Report ST & manfee Desember", "REPORT_ST_&_MANFEE_DESEMBER.xlsx",
- *   maupun versi Google Sheets otomatis dikenali & diprioritaskan.
- * - Mengembalikan katalog file terbaru SA, PV & MF sekaligus (\`catalog.SA\`, \`catalog.PV\`, \`catalog.MF\`)
+ *   sehingga "Report ST & manfee Desember", "Tracking CVM", maupun versi Google Sheets
+ *   otomatis dikenali & diprioritaskan.
+ * - Mengembalikan katalog file terbaru SA, PV, MF & CVM sekaligus (\`catalog.SA\`, \`catalog.PV\`, \`catalog.MF\`, \`catalog.CVM\`)
  * - Scan folder utama + subfolder (hingga 3 tingkat)
  * - Memilih file paling baru berdasarkan Math.max(dateCreated, lastUpdated)
  * - Mendukung file .xlsx, .xls, maupun Google Sheets (otomatis export ke .xlsx)
@@ -761,7 +773,7 @@ const GAS_V4_SOURCE = `/**
 
 const FOLDER_ID = "1nE9FB3VIGKuNMwGh5D0QVKHfMbEejxqS";
 const SECRET_TOKEN = "";
-const SCRIPT_VERSION = 5;
+const SCRIPT_VERSION = 6;
 
 function normName(s) {
   return String(s || "")
@@ -775,7 +787,12 @@ function normName(s) {
 function detectCategory(fileName) {
   const up = String(fileName || "").toUpperCase();
   const norm = normName(fileName);
-  // Cek Management Fee (MF) lebih dulu agar "Report ST & manfee Desember" tidak salah masuk SA/PV
+  const isCVM =
+    norm.indexOf("TRACKING CVM") >= 0 ||
+    /(^|[\\s_\\-\\.\\(\\[])CVM([\\s_\\-\\.\\)\\]]|$)/.test(up);
+  if (isCVM) return "CVM";
+
+  // Cek Management Fee (MF) sebelum SA/PV
   const isMF =
     norm.indexOf("MANFEE") >= 0 ||
     norm.indexOf("MANAGEMENT FEE") >= 0 ||
@@ -873,6 +890,15 @@ function pickTargetFile(found, category, match, fileId) {
     }
   }
 
+  // Prioritas 2 khusus CVM: utamakan file yang mengandung "TRACKING CVM"
+  if (cat === "CVM") {
+    for (let i = 0; i < found.length; i++) {
+      if (found[i].category === "CVM" && found[i].norm.indexOf("TRACKING CVM") >= 0) {
+        return found[i];
+      }
+    }
+  }
+
   // Prioritas 2 khusus MF: utamakan file yang mengandung "REPORT ST" + "MANFEE"
   if (cat === "MF") {
     for (let i = 0; i < found.length; i++) {
@@ -886,7 +912,7 @@ function pickTargetFile(found, category, match, fileId) {
     }
   }
 
-  // Prioritas 3: cocok kategori (SA, PV, atau MF) paling baru
+  // Prioritas 3: cocok kategori (SA, PV, MF, atau CVM) paling baru
   if (cat) {
     for (let i = 0; i < found.length; i++) {
       if (found[i].category === cat) return found[i];
@@ -935,10 +961,12 @@ function doGet(e) {
     const latestSA = pickTargetFile(found, "SA", "", "");
     const latestPV = pickTargetFile(found, "PV", "", "");
     const latestMF = pickTargetFile(found, "MF", "Report ST & manfee Desember", "");
+    const latestCVM = pickTargetFile(found, "CVM", "Tracking CVM", "");
     const catalog = {
       SA: toMeta(latestSA),
       PV: toMeta(latestPV),
-      MF: toMeta(latestMF)
+      MF: toMeta(latestMF),
+      CVM: toMeta(latestCVM)
     };
 
     const fileList = found.slice(0, 20).map(function (x) {
@@ -1070,11 +1098,13 @@ function dailyHealthCheck() {
   const sa = pickTargetFile(found, "SA", "", "");
   const pv = pickTargetFile(found, "PV", "", "");
   const mf = pickTargetFile(found, "MF", "Report ST & manfee Desember", "");
+  const cvm = pickTargetFile(found, "CVM", "Tracking CVM", "");
   Logger.log(
     "Daily Check " + rootFolder.getName() +
     " | SA=" + (sa ? sa.name : "-") +
     " | PV=" + (pv ? pv.name : "-") +
-    " | MF=" + (mf ? mf.name : "-")
+    " | MF=" + (mf ? mf.name : "-") +
+    " | CVM=" + (cvm ? cvm.name : "-")
   );
 }`;
 
@@ -1088,7 +1118,7 @@ function normalizeTap(raw) {
 
 function formatTapDisplay(tap, mode = state.mode) {
   if (tap === "ALL") return "Semua TAP";
-  if (mode === "MF") return tap.replace(/^TAP\s+/i, "");
+  if (mode === "MF" || mode === "CVM") return tap.replace(/^TAP\s+/i, "");
   if (mode === "PV" && MODE_CONFIG.PV.tapAliases[tap]) {
     const shortAlias = tap === "LIMBANGAN" ? "Cibiuk" : "Garut Kota";
     return `${tap} (${shortAlias})`;
@@ -1096,10 +1126,11 @@ function formatTapDisplay(tap, mode = state.mode) {
   return tap;
 }
 
-const DATASETS = { SA: null, PV: null, MF: null };
-const VERSION_KEYS = { SA: "", PV: "", MF: "" };
-const DRIVE_CATALOG = { SA: null, PV: null, MF: null };
+const DATASETS = { SA: null, PV: null, MF: null, CVM: null };
+const VERSION_KEYS = { SA: "", PV: "", MF: "", CVM: "" };
+const DRIVE_CATALOG = { SA: null, PV: null, MF: null, CVM: null };
 let MF_DATA = null;
+let CVM_DATA = null;
 
 let META = {
   mode: "SA",
@@ -1364,7 +1395,7 @@ let PV_DATA = null;
    APP STATE
    ============================================================================ */
 const state = {
-  mode: "SA", // SA | PV | MF
+  mode: "SA", // SA | PV | MF | CVM
   modeLoading: false,
   modeError: "",
   tab: "overview",
@@ -1380,6 +1411,16 @@ const state = {
   mfDeckIncludeNonTap: true,
   mfDeckFullscreen: false,
   saPvDeckSort: "ach", // ach | act | mom
+  cvmScope: "pjp", // pjp | all
+  cvmTrendMetric: "vas", // vas | cvm
+  cvmSfSort: "vas_rev", // vas_rev | cvm_rev | vas_gr | cvm_gr | vas_oa | core_rev
+  cvmSfSearch: "",
+  cvmShowNonPjp: false,
+  cvmHealthMode: "cvm", // vas | cvm
+  cvmOutStatus: "ALL", // ALL | churn | drop | grow | top
+  cvmOutHari: "ALL",
+  cvmOutSearch: "",
+  cvmOutPage: 1,
   sfRole: "ALL", // SA: ALL | SF | DS ; PV: ALL | SF | PARETO
   pvSfView: "weekly", // weekly | denom
   sfSearch: "",
@@ -1570,6 +1611,16 @@ function fmtDayRange(startDay, endDay, monthPrefix = "") {
 }
 
 function getSidebarMenus(mode) {
+  if (mode === "CVM") {
+    const sfCnt = CVM_DATA ? CVM_DATA.sfs.filter(s => s.tap !== "NON TAP").length : 22;
+    const outCnt = CVM_DATA?.meta?.pjpCount || CVM_DATA?.pjp?.pjp || 1367;
+    return [
+      { id: "overview", label: "Ringkasan VAS & CVM",    icon: "M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z" },
+      { id: "sf",       label: "Performa TAP & 22 SF",   icon: "M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm14 14v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75", badge: `${sfCnt}` },
+      { id: "pjp",      label: "Outlet PJP & Churn",     icon: "M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2", badge: fmt(outCnt) },
+      { id: "deck",     label: "Deck Screenshot CVM",    icon: "M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm4 15h8m-4-3v3", badge: "Deck" }
+    ];
+  }
   if (mode === "MF") {
     const sfCnt = MF_DATA ? MF_DATA.sfs.filter(s => s.sf !== "NON SF").length : 22;
     const outCnt = MF_DATA ? MF_DATA.outlets.length : 1415;
@@ -1625,9 +1676,10 @@ function renderSidebarNav() {
   const navMeta = {
     SA: { title: "Sales Plan SA", sub: "Perdana" },
     PV: { title: "Sales Plan PV", sub: "Voucher" },
-    MF: { title: "Management Fee", sub: "Manfee" }
+    MF: { title: "Management Fee", sub: "Manfee" },
+    CVM: { title: "Tracking VAS & CVM", sub: "CVM" }
   };
-  wrap.innerHTML = ["SA", "PV", "MF"].map(m => {
+  wrap.innerHTML = ["SA", "PV", "MF", "CVM"].map(m => {
     const isOpen = state.mode === m;
     const ds = DATASETS[m];
     const hasLive = !!(ds && ds.meta && ds.meta.lastUpdated);
@@ -1690,7 +1742,7 @@ function updateCatalogUI() {
     }
   }
 
-  ["SA", "PV", "MF"].forEach(m => {
+  ["SA", "PV", "MF", "CVM"].forEach(m => {
     const catEl = document.getElementById("drive-cat-" + m.toLowerCase());
     const pubEntry = PUBLISHED_MANIFEST?.datasets?.[m] || null;
     if (catEl) {
@@ -1747,44 +1799,68 @@ function renderMfParamButtons() {
   `).join("");
 }
 
+function renderCvmScopeButtons() {
+  const g = document.getElementById("cvm-scope-filter-group");
+  if (!g) return;
+  const pjpCnt = CVM_DATA?.pjp?.pjp || 1367;
+  const allCnt = CVM_DATA?.all?.pjp || 5399;
+  const opts = [
+    ["pjp", `Cluster PJP (${fmt(pjpCnt)})`],
+    ["all", `Cluster ALL (${fmt(allCnt)})`]
+  ];
+  g.innerHTML = opts.map(([k, lbl]) => `
+    <button data-cvmscope="${k}" class="pill-btn text-xs font-medium px-2.5 py-1 rounded-md border transition" data-active="${state.cvmScope === k}">
+      ${lbl}
+    </button>
+  `).join("");
+}
+
 function updateModeUI() {
   const cfg = MODE_CONFIG[state.mode] || MODE_CONFIG.SA;
   const isPV = state.mode === "PV";
   const isMF = state.mode === "MF";
+  const isCVM = state.mode === "CVM";
 
   const secLbl = document.getElementById("secondary-filter-label");
   const brandGrp = document.getElementById("brand-filter-group");
   const denomGrp = document.getElementById("denom-filter-group");
   const mfGrp = document.getElementById("mf-param-filter-group");
+  const cvmGrp = document.getElementById("cvm-scope-filter-group");
   const deckQuickBtn = document.getElementById("btn-mf-deck-quick");
   const deckQuickLbl = document.getElementById("btn-deck-quick-label");
   if (deckQuickBtn) {
     deckQuickBtn.classList.remove("hidden");
     deckQuickBtn.classList.add("inline-flex");
-    deckQuickBtn.title = isMF
-      ? "Buka Deck Screenshot Report Management Fee"
-      : (isPV ? "Buka Deck Screenshot Ringkasan Eksekutif Sales Plan PV" : "Buka Deck Screenshot Ringkasan Eksekutif Sales Plan SA");
+    deckQuickBtn.title = isCVM
+      ? "Buka Deck Screenshot Report Tracking VAS & CVM"
+      : isMF
+        ? "Buka Deck Screenshot Report Management Fee"
+        : (isPV ? "Buka Deck Screenshot Ringkasan Eksekutif Sales Plan PV" : "Buka Deck Screenshot Ringkasan Eksekutif Sales Plan SA");
   }
   if (deckQuickLbl) {
-    deckQuickLbl.textContent = isMF ? "Deck Report" : (isPV ? "Deck PV" : "Deck SA");
+    deckQuickLbl.textContent = isCVM ? "Deck CVM" : isMF ? "Deck Report" : (isPV ? "Deck PV" : "Deck SA");
   }
-  if (isMF) {
+  const hideAll = () => {
+    [brandGrp, denomGrp, mfGrp, cvmGrp].forEach(el => {
+      if (el) { el.classList.add("hidden"); el.classList.remove("flex"); }
+    });
+  };
+  hideAll();
+  if (isCVM) {
+    if (secLbl) secLbl.textContent = "Cakupan:";
+    if (cvmGrp) { cvmGrp.classList.remove("hidden"); cvmGrp.classList.add("flex"); }
+    renderCvmScopeButtons();
+  } else if (isMF) {
     if (secLbl) secLbl.textContent = "Parameter:";
-    if (brandGrp) { brandGrp.classList.add("hidden"); brandGrp.classList.remove("flex"); }
-    if (denomGrp) { denomGrp.classList.add("hidden"); denomGrp.classList.remove("flex"); }
     if (mfGrp) { mfGrp.classList.remove("hidden"); mfGrp.classList.add("flex"); }
     renderMfParamButtons();
   } else if (isPV) {
     if (secLbl) secLbl.textContent = "Denom Validity:";
-    if (brandGrp) { brandGrp.classList.add("hidden"); brandGrp.classList.remove("flex"); }
-    if (mfGrp) { mfGrp.classList.add("hidden"); mfGrp.classList.remove("flex"); }
     if (denomGrp) { denomGrp.classList.remove("hidden"); denomGrp.classList.add("flex"); }
     renderDenomButtons();
   } else {
     if (secLbl) secLbl.textContent = "Brand:";
     if (brandGrp) { brandGrp.classList.remove("hidden"); brandGrp.classList.add("flex"); }
-    if (denomGrp) { denomGrp.classList.add("hidden"); denomGrp.classList.remove("flex"); }
-    if (mfGrp) { mfGrp.classList.add("hidden"); mfGrp.classList.remove("flex"); }
     document.querySelectorAll("#brand-filter-group button[data-brand]").forEach(btn => {
       const b = btn.dataset.brand;
       if (MODE_CONFIG.SA.brandLabels[b]) btn.textContent = MODE_CONFIG.SA.brandLabels[b];
@@ -1802,14 +1878,14 @@ function updateModeUI() {
 }
 
 function switchMode(newMode) {
-  const mode = (newMode === "PV" || newMode === "MF") ? newMode : "SA";
+  const mode = (newMode === "PV" || newMode === "MF" || newMode === "CVM") ? newMode : "SA";
   if (state.mode === mode && DATASETS[mode]) return;
   if (state.mfDeckFullscreen) setMfDeckFullscreen(false, true);
   state.mode = mode;
   state.modeError = "";
   localStorage.setItem("sales_plan_active_mode", mode);
 
-  // Reset tab if not valid for target mode (e.g. "stock" doesn't exist in MF)
+  // Reset tab if not valid for target mode (e.g. "stock" doesn't exist in MF/CVM)
   const validTabs = getSidebarMenus(mode).map(x => x.id);
   if (!validTabs.includes(state.tab)) state.tab = "overview";
 
@@ -1817,6 +1893,11 @@ function switchMode(newMode) {
   state.sfRole = "ALL";
   state.sfSearch = "";
   state.mfSfSearch = "";
+  state.cvmSfSearch = "";
+  state.cvmOutSearch = "";
+  state.cvmOutStatus = "ALL";
+  state.cvmOutHari = "ALL";
+  state.cvmOutPage = 1;
   state.stsoStatus = "ALL";
   state.stsoSearch = "";
   state.stockFilter = "ALL";
@@ -1853,9 +1934,11 @@ function switchMode(newMode) {
 
 function renderTapButtons() {
   const tapGroup = document.getElementById("tap-filter-group");
-  const activeTaps = state.mode === "MF"
-    ? (MF_DATA?.tapsList || ["ALL"])
-    : state.mode === "PV" ? (PV_DATA?.taps || ["ALL"]) : TAPS;
+  const activeTaps = state.mode === "CVM"
+    ? (CVM_DATA?.tapsList || ["ALL"])
+    : state.mode === "MF"
+      ? (MF_DATA?.tapsList || ["ALL"])
+      : state.mode === "PV" ? (PV_DATA?.taps || ["ALL"]) : TAPS;
   tapGroup.innerHTML = activeTaps.map(t => `
     <button data-tap="${t}" class="pill-btn text-xs font-medium px-2.5 py-1 rounded-md border transition" data-active="${state.tap === t}">
       ${formatTapDisplay(t, state.mode)}
@@ -1866,9 +1949,10 @@ function renderTapButtons() {
 function updateHeaderMeta() {
   const isPV = state.mode === "PV";
   const isMF = state.mode === "MF";
+  const isCVM = state.mode === "CVM";
   const cfg = MODE_CONFIG[state.mode] || MODE_CONFIG.SA;
-  const m = isMF ? (MF_DATA?.meta || META) : isPV ? (PV_DATA?.meta || META) : META;
-  const activeMenu = getSidebarMenus(state.mode).find(x => x.id === state.tab)?.label || (isMF ? "WOK & Skema 4 Tier" : isPV ? "Ringkasan Eksekutif PV" : "Ringkasan Eksekutif");
+  const m = isCVM ? (CVM_DATA?.meta || META) : isMF ? (MF_DATA?.meta || META) : isPV ? (PV_DATA?.meta || META) : META;
+  const activeMenu = getSidebarMenus(state.mode).find(x => x.id === state.tab)?.label || (isCVM ? "Ringkasan VAS & CVM" : isMF ? "WOK & Skema 4 Tier" : isPV ? "Ringkasan Eksekutif PV" : "Ringkasan Eksekutif");
 
   document.title = `${cfg.title} — ${m.cluster}`;
   document.getElementById("hdr-title").textContent = `${cfg.title} · ${activeMenu}`;
@@ -1876,7 +1960,11 @@ function updateHeaderMeta() {
   const sideSub = document.getElementById("side-cluster-sub");
   if (sideSub) sideSub.textContent = `${m.cluster} · Daily Plan`;
 
-  if (isMF && MF_DATA) {
+  if (isCVM && CVM_DATA) {
+    const sfCnt = CVM_DATA.sfs.filter(s => s.tap !== "NON TAP").length;
+    const tapCnt = CVM_DATA.taps.filter(t => t.tap !== "NON TAP").length;
+    document.getElementById("hdr-sub").innerHTML = `${escHtml(m.cluster)} &middot; Tracking VAS, CVM &amp; CORE &middot; Periode: <strong class="text-[var(--foreground)] font-medium">${escHtml(m.period)}</strong> &middot; ${tapCnt} TAP &middot; ${sfCnt} SF &middot; ${fmt(CVM_DATA.pjp?.pjp || 1367)} Outlet PJP (${fmt(CVM_DATA.all?.pjp || 5399)} ALL)`;
+  } else if (isMF && MF_DATA) {
     const sfCnt = MF_DATA.sfs.filter(s => s.sf !== "NON SF").length;
     const tapCnt = MF_DATA.taps.filter(t => t.tap !== "NON TAP").length;
     document.getElementById("hdr-sub").innerHTML = `${escHtml(m.cluster)} &middot; WOK Garut (Mobile &amp; HH) &middot; Update: <strong class="text-[var(--foreground)] font-medium">${escHtml(m.updateDate || "5 Desember 2026")}</strong> &middot; 4 Parameter Tier Fee (SA 4T · VF 4T · OA 7T · Omset 3T) &middot; ${tapCnt} TAP &middot; ${sfCnt} SF &middot; ${fmt(MF_DATA.outlets.length)} Outlet PJP`;
@@ -1922,21 +2010,25 @@ async function initChrome() {
   PV_DATA = DATASETS.PV;
   DATASETS.MF = buildDefaultMfDataset();
   MF_DATA = DATASETS.MF;
+  DATASETS.CVM = buildDefaultCvmDataset();
+  CVM_DATA = DATASETS.CVM;
 
   const gasPre = document.getElementById("gas-code-preview");
   if (gasPre) gasPre.textContent = GAS_V4_SOURCE;
 
-  for (const m of ["SA", "PV", "MF"]) {
+  for (const m of ["SA", "PV", "MF", "CVM"]) {
     const cached = await loadDatasetFromCache(m);
     const validSaCache = m !== "SA" || ((cached?.dataset?.meta?.saParserRev || 0) >= 3);
     const validPvCache = m !== "PV" || (cached?.dataset?.kecList && cached.dataset.kecList.length > 0 && (cached?.dataset?.meta?.pvParserRev || 0) >= 4);
     const validMfCache = m !== "MF" || (cached?.dataset?.sfs && cached.dataset.sfs.length > 0 && (cached?.dataset?.meta?.mfParserRev || 0) >= 1);
-    const hasRows = m === "MF" ? (cached?.dataset?.sfs?.length > 0) : (cached?.dataset?.sfList?.length > 0);
-    if (cached && cached.dataset && hasRows && validSaCache && validPvCache && validMfCache) {
+    const validCvmCache = m !== "CVM" || (cached?.dataset?.sfs && cached.dataset.sfs.length > 0 && (cached?.dataset?.meta?.cvmParserRev || 0) >= 1);
+    const hasRows = (m === "MF" || m === "CVM") ? (cached?.dataset?.sfs?.length > 0) : (cached?.dataset?.sfList?.length > 0);
+    if (cached && cached.dataset && hasRows && validSaCache && validPvCache && validMfCache && validCvmCache) {
       DATASETS[m] = cached.dataset;
       VERSION_KEYS[m] = cached.versionKey || "";
       if (m === "PV") PV_DATA = cached.dataset;
       if (m === "MF") MF_DATA = cached.dataset;
+      if (m === "CVM") CVM_DATA = cached.dataset;
     } else if ((m === "PV" || m === "SA") && cached) {
       localStorage.removeItem(`sales_plan_last_date_${m}`);
     }
@@ -1944,8 +2036,8 @@ async function initChrome() {
 
   const urlMode = (new URLSearchParams(window.location.search).get("mode") || "").toUpperCase();
   const savedMode = localStorage.getItem("sales_plan_active_mode");
-  const initMode = (urlMode === "PV" || urlMode === "SA" || urlMode === "MF") ? urlMode
-    : ((savedMode === "PV" || savedMode === "MF") ? savedMode : "SA");
+  const initMode = (urlMode === "PV" || urlMode === "SA" || urlMode === "MF" || urlMode === "CVM") ? urlMode
+    : ((savedMode === "PV" || savedMode === "MF" || savedMode === "CVM") ? savedMode : "SA");
 
   state.mode = initMode;
   applyParsedDataset(DATASETS[initMode], initMode);
@@ -2004,6 +2096,17 @@ async function initChrome() {
     render();
   });
 
+  const cvmScopeGrp = document.getElementById("cvm-scope-filter-group");
+  if (cvmScopeGrp) {
+    cvmScopeGrp.addEventListener("click", e => {
+      const btn = e.target.closest("button[data-cvmscope]");
+      if (!btn) return;
+      state.cvmScope = btn.dataset.cvmscope;
+      renderCvmScopeButtons();
+      render();
+    });
+  }
+
   document.getElementById("btn-mobile-filters").addEventListener("click", () => {
     const f = document.getElementById("global-filters");
     f.classList.toggle("hidden");
@@ -2050,7 +2153,7 @@ async function initChrome() {
   document.getElementById("btn-drive-sync-both").addEventListener("click", async () => {
     saveDriveConfig();
     await syncFromGoogleDrive(false, state.mode);
-    for (const m of ["SA", "PV", "MF"]) {
+    for (const m of ["SA", "PV", "MF", "CVM"]) {
       if (m !== state.mode) await syncFromGoogleDrive(true, m);
     }
   });
@@ -2061,9 +2164,9 @@ async function initChrome() {
   document.getElementById("btn-copy-gas").addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(GAS_V4_SOURCE);
-      toast("Script Code.gs v5 berhasil disalin ke clipboard!");
+      toast("Script Code.gs v6 berhasil disalin ke clipboard!");
     } catch (_) {
-      setDriveLog("Gagal menyalin otomatis. Blok teks Code.gs v5 di bawah lalu tekan Ctrl+C.", true);
+      setDriveLog("Gagal menyalin otomatis. Blok teks Code.gs v6 di bawah lalu tekan Ctrl+C.", true);
     }
   });
   document.getElementById("btn-upload-local").addEventListener("click", () => {
@@ -2128,7 +2231,8 @@ async function initChrome() {
   });
 
   document.getElementById("btn-export-csv").addEventListener("click", () => {
-    if (state.mode === "MF") exportMfActionCSV();
+    if (state.mode === "CVM") exportCvmActionCSV();
+    else if (state.mode === "MF") exportMfActionCSV();
     else if (state.mode === "PV") exportPvActionCSV();
     else exportActionCSV();
   });
@@ -5638,7 +5742,7 @@ function exportPvOutletsCSV() {
 }
 
 /* ============================================================================
-   STATIC GITHUB ACTIONS AUTO-SYNC LOADER (./data/manifest.json & {sa,pv,mf}.json)
+   STATIC GITHUB ACTIONS AUTO-SYNC LOADER (./data/manifest.json & {sa,pv,mf,cvm}.json)
    ============================================================================ */
 let PUBLISHED_MANIFEST = null;
 
@@ -5650,7 +5754,7 @@ async function loadPublishedStaticData(force = false, onlyMode = null) {
     if (!manifest || !manifest.datasets) return false;
     PUBLISHED_MANIFEST = manifest;
 
-    const modes = onlyMode ? [onlyMode] : ["SA", "PV", "MF"];
+    const modes = onlyMode ? [onlyMode] : ["SA", "PV", "MF", "CVM"];
     let loadedAny = false;
     for (const m of modes) {
       const entry = manifest.datasets[m];
@@ -5682,6 +5786,7 @@ async function loadPublishedStaticData(force = false, onlyMode = null) {
         VERSION_KEYS[m] = vKey;
         if (m === "PV") PV_DATA = parsed;
         if (m === "MF") MF_DATA = parsed;
+        if (m === "CVM") CVM_DATA = parsed;
         await saveDatasetToCache(m, parsed, vKey);
         if (state.mode === m) {
           state.modeLoading = false;
@@ -5702,7 +5807,7 @@ async function loadPublishedStaticData(force = false, onlyMode = null) {
 }
 
 /* ============================================================================
-   GOOGLE DRIVE DAILY AUTO-SYNC & 100% ACCURATE SA + PV EXCEL PARSERS
+   GOOGLE DRIVE DAILY AUTO-SYNC & 100% ACCURATE SA + PV + MF + CVM EXCEL PARSERS
    ============================================================================ */
 function getDriveEndpoint() {
   const saved = (localStorage.getItem("sales_plan_drive_endpoint") || "").trim();
@@ -5753,6 +5858,7 @@ function buildNoCacheUrl(endpoint, extraParams = "") {
 
 function detectModeFromFileName(name, fallbackMode) {
   const up = String(name || "").toUpperCase();
+  if (up.includes("TRACKING CVM") || up.includes("TRACKING_CVM") || /(^|[\s_\-\.\(\[])CVM([\s_\-\.\)\]]|$)/.test(up)) return "CVM";
   if (up.includes("MANFEE") || up.includes("MANAGEMENT FEE") || up.includes("REPORT ST")) return "MF";
   if (/(^|[\s_\-\.\(\[])PV([\s_\-\.\)\]]|$)/.test(up) || up.includes("SALES PLAN PV")) return "PV";
   if (/(^|[\s_\-\.\(\[])SA([\s_\-\.\)\]]|$)/.test(up) || up.includes("SALES PLAN SA")) return "SA";
@@ -5761,6 +5867,7 @@ function detectModeFromFileName(name, fallbackMode) {
 
 function detectWorkbookMode(wb, fallbackMode) {
   const names = (wb._allSheetNames || wb.SheetNames || []).map(n => n.trim().toUpperCase());
+  if (names.includes("OUTLET TRACKING") && names.includes("SF PERFORMANCE") && names.includes("RAW")) return "CVM";
   if (names.includes("MANFEE") || names.includes("SUMMARY MANFEE SF") || (names.includes("SUMMARY CLUSTER") && names.includes("PJP"))) return "MF";
   if (names.includes("OA PV") || names.includes("TRACKING OUTLET") || names.includes("KECAMATAN") || names.includes("RAW REEDEM") || names.includes("RAW REDEEM") || names.some(n => n.includes("REEDEM") || n.includes("REDEEM"))) return "PV";
   if (names.includes("OUTLET PERFORMANCE") || names.includes("ST TO SO") || names.includes("TRACKING PJP") || names.includes("PROGRAM SA")) return "SA";
@@ -5768,10 +5875,20 @@ function detectWorkbookMode(wb, fallbackMode) {
 }
 
 function applyCatalogFromResponse(data) {
-  if (data && data.catalog) {
-    if (data.catalog.SA) DRIVE_CATALOG.SA = data.catalog.SA;
-    if (data.catalog.PV) DRIVE_CATALOG.PV = data.catalog.PV;
-    if (data.catalog.MF) DRIVE_CATALOG.MF = data.catalog.MF;
+  if (data && (data.catalog || data.availableFiles)) {
+    if (data.catalog?.SA) DRIVE_CATALOG.SA = data.catalog.SA;
+    if (data.catalog?.PV) DRIVE_CATALOG.PV = data.catalog.PV;
+    if (data.catalog?.MF) DRIVE_CATALOG.MF = data.catalog.MF;
+    if (data.catalog?.CVM) {
+      DRIVE_CATALOG.CVM = data.catalog.CVM;
+    } else if (data.requestedCategory === "CVM" && data.fileId && data.fileName) {
+      DRIVE_CATALOG.CVM = { fileId: data.fileId, fileName: data.fileName, lastUpdated: data.lastUpdated, effectiveMs: data.effectiveMs };
+    } else if (Array.isArray(data.availableFiles)) {
+      const cvmFile = data.availableFiles.find(f => /TRACKING[\s_-]*CVM|(^|[\s_\-\(\[])CVM([\s_\-\)\]]|$)/i.test(f.name || ""));
+      if (cvmFile) {
+        DRIVE_CATALOG.CVM = { fileId: cvmFile.id, fileName: cvmFile.name, lastUpdated: cvmFile.lastUpdated, effectiveMs: Date.parse(cvmFile.lastUpdated || "") || 0 };
+      }
+    }
     updateCatalogUI();
     updateModeUI();
   }
@@ -5779,7 +5896,7 @@ function applyCatalogFromResponse(data) {
 
 async function fetchDriveJson(url) {
   if (url.includes("drive.google.com/drive")) {
-    throw new Error("URL yang dimasukkan adalah link folder Google Drive, bukan URL Web App Google Apps Script (/exec). Salin Code.gs v5 di modal ini, deploy di script.google.com, lalu tempel URL berakhiran /exec.");
+    throw new Error("URL yang dimasukkan adalah link folder Google Drive, bukan URL Web App Google Apps Script (/exec). Salin Code.gs v6 di modal ini, deploy di script.google.com, lalu tempel URL berakhiran /exec.");
   }
   const resp = await fetch(url, { redirect: "follow", cache: "no-store" });
   const text = await resp.text();
@@ -5799,19 +5916,20 @@ async function testDriveConnection() {
     setDriveLog("Masukkan URL Endpoint Google Apps Script (/exec) atau /api/drive-sync terlebih dahulu.", true);
     return;
   }
-  setDriveLog("Menguji koneksi ke Google Drive (Folder BEKASI BARU) untuk SA, PV & Manfee...");
+  setDriveLog("Menguji koneksi ke Google Drive (Folder BEKASI BARU) untuk SA, PV, Manfee & CVM...");
   try {
-    const data = await fetchDriveJson(buildNoCacheUrl(endpoint, `meta=1&category=${state.mode}`));
+    const data = await fetchDriveJson(buildNoCacheUrl(endpoint, `meta=1&category=${state.mode}&match=${encodeURIComponent(MODE_CONFIG[state.mode]?.match || "")}`));
     if (!data.ok) throw new Error(data.error || "Endpoint mengembalikan ok=false");
     applyCatalogFromResponse(data);
     if ((data.scriptVersion || 0) < 5) {
-      setDriveLog(`Koneksi tersambung (Script v${data.scriptVersion || 1}), namun belum mendukung Management Fee. Update Code.gs ke v5 (salin dari modal ini) lalu Deploy -> Manage deployments -> Edit -> New version -> Deploy.`, true);
+      setDriveLog(`Koneksi tersambung (Script v${data.scriptVersion || 1}), namun belum mendukung Management Fee & CVM. Update Code.gs ke v6 lalu Deploy New Version.`, true);
       return;
     }
-    const saTxt = data.catalog?.SA ? `SA: "${data.catalog.SA.fileName}"` : "SA: belum ada";
-    const pvTxt = data.catalog?.PV ? `PV: "${data.catalog.PV.fileName}"` : "PV: belum ada";
-    const mfTxt = data.catalog?.MF ? `Manfee: "${data.catalog.MF.fileName}"` : "Manfee: belum ada";
-    setDriveLog(`Koneksi OK (Script v${data.scriptVersion})! Folder: ${data.folderName || "BEKASI BARU"} • ${saTxt} | ${pvTxt} | ${mfTxt}.`, false);
+    const saTxt = DRIVE_CATALOG.SA ? `SA: "${DRIVE_CATALOG.SA.fileName}"` : "SA: belum ada";
+    const pvTxt = DRIVE_CATALOG.PV ? `PV: "${DRIVE_CATALOG.PV.fileName}"` : "PV: belum ada";
+    const mfTxt = DRIVE_CATALOG.MF ? `Manfee: "${DRIVE_CATALOG.MF.fileName}"` : "Manfee: belum ada";
+    const cvmTxt = DRIVE_CATALOG.CVM ? `CVM: "${DRIVE_CATALOG.CVM.fileName}"` : "CVM: belum ada";
+    setDriveLog(`Koneksi OK (Script v${data.scriptVersion})! Folder: ${data.folderName || "BEKASI BARU"} • ${saTxt} | ${pvTxt} | ${mfTxt} | ${cvmTxt}.`, false);
   } catch (err) {
     setDriveLog("Test Gagal: " + (err && err.message ? err.message : String(err)), true);
   }
@@ -5821,14 +5939,14 @@ async function runDailySyncCheck(silent = true) {
   const ep = getDriveEndpoint();
   if (!ep || localStorage.getItem("sales_plan_drive_autosync") === "0") return;
   try {
-    const meta = await fetchDriveJson(buildNoCacheUrl(ep, `meta=1&category=${state.mode}`));
+    const meta = await fetchDriveJson(buildNoCacheUrl(ep, `meta=1&category=${state.mode}&match=${encodeURIComponent(MODE_CONFIG[state.mode]?.match || "")}`));
     if (!meta.ok) return;
     applyCatalogFromResponse(meta);
     const today = getTodayStr();
     const pastHour = isPastDailySyncTime();
 
     const checkAndSync = async (m) => {
-      const item = meta.catalog ? meta.catalog[m] : (m === state.mode ? meta : null);
+      const item = DRIVE_CATALOG[m] || (meta.catalog ? meta.catalog[m] : (m === state.mode ? meta : null));
       if (!item || !item.fileId) return;
       const key = `${item.fileId}_${item.effectiveMs || item.lastUpdated}`;
       const lastDate = localStorage.getItem(`sales_plan_last_date_${m}`);
@@ -5841,7 +5959,7 @@ async function runDailySyncCheck(silent = true) {
       }
     };
     await checkAndSync(state.mode);
-    for (const other of ["SA", "PV", "MF"]) {
+    for (const other of ["SA", "PV", "MF", "CVM"]) {
       if (other === state.mode) continue;
       const otherDate = localStorage.getItem(`sales_plan_last_date_${other}`);
       if (pastHour && otherDate !== today) {
@@ -5859,7 +5977,7 @@ function startDriveAutoPoll() {
 }
 
 async function syncFromGoogleDrive(silent = false, targetMode = state.mode) {
-  const mode = (targetMode === "PV" || targetMode === "MF") ? targetMode : "SA";
+  const mode = (targetMode === "PV" || targetMode === "MF" || targetMode === "CVM") ? targetMode : "SA";
   const cfg = MODE_CONFIG[mode];
   const endpoint = getDriveEndpoint();
   if (!endpoint) {
@@ -5884,10 +6002,10 @@ async function syncFromGoogleDrive(silent = false, targetMode = state.mode) {
       throw new Error(data.error || `File ${cfg.title} tidak ditemukan di Google Drive.`);
     }
     if (mode === "PV" && (data.scriptVersion || 0) < 3 && detectModeFromFileName(data.fileName, "SA") !== "PV") {
-      throw new Error(`Google Apps Script masih versi lama (mengembalikan "${data.fileName}", bukan file PV). Update Code.gs ke v5 di script.google.com lalu Deploy New Version.`);
+      throw new Error(`Google Apps Script masih versi lama (mengembalikan "${data.fileName}", bukan file PV). Update Code.gs ke v6 di script.google.com lalu Deploy New Version.`);
     }
     if (mode === "MF" && (data.scriptVersion || 0) < 5 && detectModeFromFileName(data.fileName, "SA") !== "MF") {
-      throw new Error(`Google Apps Script belum mendukung kategori Manfee (mengembalikan "${data.fileName}"). Update Code.gs ke v5 (tersedia di modal Pengaturan) lalu Deploy New Version.`);
+      throw new Error(`Google Apps Script belum mendukung kategori Manfee (mengembalikan "${data.fileName}"). Update Code.gs ke v6 (tersedia di modal Pengaturan) lalu Deploy New Version.`);
     }
     if (typeof XLSX === "undefined") {
       throw new Error("Library SheetJS (XLSX) belum termuat. Periksa koneksi internet.");
@@ -5911,6 +6029,7 @@ async function syncFromGoogleDrive(silent = false, targetMode = state.mode) {
     } else {
       if (detectedMode === "PV") PV_DATA = parsed;
       if (detectedMode === "MF") MF_DATA = parsed;
+      if (detectedMode === "CVM") CVM_DATA = parsed;
       updateCatalogUI();
     }
     startDriveAutoPoll();
@@ -5918,7 +6037,9 @@ async function syncFromGoogleDrive(silent = false, targetMode = state.mode) {
     if (!silent) {
       const cntTxt = detectedMode === "MF"
         ? `${fmt(parsed.outlets.length)} outlet PJP, ${parsed.sfs.length} SF`
-        : `${fmt(parsed.pjpOutlets.length)} outlet, ${parsed.sfList.length} sales, ${parsed.kecList.length} kecamatan`;
+        : detectedMode === "CVM"
+          ? `${fmt(parsed.outlets.length)} outlet PJP, ${parsed.sfs.length} SF`
+          : `${fmt(parsed.pjpOutlets.length)} outlet, ${parsed.sfList.length} sales, ${parsed.kecList.length} kecamatan`;
       setDriveLog(`Berhasil sinkronisasi ${cfg.title}: "${data.fileName}" (${cntTxt}).`, false);
       closeDriveModal();
     }
@@ -5999,7 +6120,7 @@ function handleLocalExcelUpload(file) {
       if (!validTabs.includes(state.tab)) state.tab = "overview";
       applyParsedDataset(parsed, targetMode);
       closeDriveModal();
-      const outCnt = targetMode === "MF" ? parsed.outlets.length : parsed.pjpOutlets.length;
+      const outCnt = (targetMode === "MF" || targetMode === "CVM") ? parsed.outlets.length : parsed.pjpOutlets.length;
       toast(`File lokal ${MODE_CONFIG[targetMode].title} "${file.name}" berhasil dimuat (${fmt(outCnt)} outlet)!`);
     } catch (err) {
       setDriveLog("Gagal membaca file Excel: " + (err && err.message ? err.message : String(err)), true);
@@ -6010,6 +6131,7 @@ function handleLocalExcelUpload(file) {
 
 function parseSalesPlanWorkbook(wb, sourceInfo, mode = state.mode) {
   const actualMode = detectWorkbookMode(wb, mode);
+  if (actualMode === "CVM") return parseCvmWorkbook(wb, sourceInfo);
   if (actualMode === "MF") return parseManfeeWorkbook(wb, sourceInfo);
   if (actualMode === "PV") return parsePvWorkbook(wb, sourceInfo);
   return parseSaWorkbook(wb, sourceInfo);
@@ -8493,7 +8615,12 @@ function exportMfActionCSV() {
 }
 
 function applyParsedDataset(ds, mode = state.mode) {
-  if (mode === "MF") {
+  if (mode === "CVM") {
+    if (!ds || (!ds.sfs?.length && !ds.taps?.length)) {
+      throw new Error("Format sheet Tracking CVM tidak dikenali. Pastikan file memiliki sheet SF PERFORMANCE, RAW, dan OUTLET TRACKING.");
+    }
+    CVM_DATA = ds;
+  } else if (mode === "MF") {
     if (!ds || (!ds.sfs?.length && !ds.outlets?.length)) {
       throw new Error("Format sheet Management Fee tidak dikenali. Pastikan file memiliki sheet MANFEE / SUMMARY CLUSTER / PJP.");
     }
@@ -8522,6 +8649,7 @@ function applyParsedDataset(ds, mode = state.mode) {
   state.pjpKec = "ALL";
   state.pjpDay = "ALL";
   state.pjpPage = 1;
+  state.cvmOutPage = 1;
   renderTapButtons();
   updateHeaderMeta();
   render();
@@ -10813,13 +10941,1420 @@ function downloadPvDeckPng() {
 }
 
 /* ============================================================================
-   MAIN RENDER LOOP (TRI-MODE: SA, PV & MANAGEMENT FEE)
+   MODUL 4: TRACKING VAS, CVM & CORE (LIVE PARSER + LINE CHART + 4 VIEWS + DECK)
+   ============================================================================ */
+function cvmClassifyHealth(prev, curr) {
+  if (prev <= 0 && curr <= 0) return "zero";
+  if (prev <= 0 && curr > 0) return "new";
+  if (prev > 0 && curr <= 0) return "churn";
+  const gr = (curr - prev) / prev;
+  if (gr >= 0.05) return "grow";
+  if (gr <= -0.20) return "drop_heavy";
+  if (gr < 0) return "drop_mild";
+  return "stable";
+}
+
+function cvmFmtCompact(n) {
+  const v = Number(n) || 0;
+  const a = Math.abs(v);
+  const sign = v < 0 ? "-" : "";
+  if (a >= 1e9) return sign + fmtDec(a / 1e9, 2) + " M";
+  if (a >= 1e6) return sign + fmtDec(a / 1e6, 2) + " Jt";
+  if (a >= 1e3) return sign + Math.round(a / 1e3) + " Rb";
+  return sign + fmt(a);
+}
+
+function cvmGrBadge(n) {
+  const v = Number(n) || 0;
+  const cls = v > 0.05 ? "badge-ok" : (v < -0.05 ? "badge-err" : "badge-neu");
+  const arrow = v > 0.05 ? "▲" : (v < -0.05 ? "▼" : "•");
+  return `<span class="${cls} inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-xs font-semibold tabular-nums">${arrow} ${fmtPct(v, true)}</span>`;
+}
+
+function cvmUnpackPerf(a) {
+  return {
+    name: a[0], tap: a[1], pjp: a[2],
+    vas: { oa_p:a[3], oa_n:a[4], oa_rat:a[5], oa_gr:a[6], op_p:a[7], op_n:a[8], op_rat:a[9], op_gr:a[10], trx_p:a[11], trx_n:a[12], trx_gr:a[13], rev_p:a[14], rev_n:a[15], rev_gr:a[16] },
+    cvm: { oa_p:a[17], oa_n:a[18], oa_rat:a[19], oa_gr:a[20], op_p:a[21], op_n:a[22], op_rat:a[23], op_gr:a[24], trx_p:a[25], trx_n:a[26], trx_gr:a[27], rev_p:a[28], rev_n:a[29], rev_gr:a[30] },
+    core: { oa_p:a[31], oa_n:a[32], trx_p:a[33], trx_n:a[34], rev_p:a[35], rev_n:a[36], rev_gr:a[37] }
+  };
+}
+
+function parseCvmWorkbook(wb, sourceInfo = {}) {
+  const num = v => {
+    if (v === null || v === undefined || v === "") return 0;
+    if (typeof v === "number") return isFinite(v) ? v : 0;
+    const n = parseFloat(String(v).replace(/,/g, "").trim());
+    return isFinite(n) ? n : 0;
+  };
+  const str = v => (v === null || v === undefined ? "" : String(v).trim());
+  const sheetNames = [...new Set([...(wb.SheetNames || []), ...Object.keys(wb.Sheets || {})])];
+  const findSheet = candidates => {
+    for (const c of candidates) {
+      const m = sheetNames.find(n => n.trim().toUpperCase() === c.toUpperCase());
+      if (m && wb.Sheets[m]) return wb.Sheets[m];
+    }
+    return null;
+  };
+  const sheetToRows = sh => {
+    if (!sh) return [];
+    const opts = { header: 1, raw: true, defval: "" };
+    if (sh["!ref"]) {
+      const parts = sh["!ref"].split(":");
+      opts.range = "A1:" + parts[parts.length - 1];
+    }
+    return XLSX.utils.sheet_to_json(sh, opts);
+  };
+
+  // 1. SF PERFORMANCE
+  const sfRows = sheetToRows(findSheet(["SF PERFORMANCE", "PERFORMANCE SF"]));
+  let startDay = 1, endDay = 12;
+  for (let i = 0; i < Math.min(8, sfRows.length); i++) {
+    const k = str(sfRows[i]?.[1]).toUpperCase();
+    if (k.includes("START DATE")) startDay = Math.round(num(sfRows[i]?.[2])) || 1;
+    if (k.includes("END DATE")) endDay = Math.round(num(sfRows[i]?.[2])) || 12;
+  }
+
+  const parsePerfRow = r => {
+    const pct = v => +(num(v) * 100).toFixed(1);
+    return {
+      name: str(r[1]),
+      tap: str(r[2]).toUpperCase(),
+      pjp: Math.round(num(r[3])),
+      vas: {
+        oa_p: Math.round(num(r[4])), oa_n: Math.round(num(r[5])), oa_rat: pct(r[6]), oa_gr: pct(r[7]),
+        op_p: Math.round(num(r[8])), op_n: Math.round(num(r[9])), op_rat: pct(r[10]), op_gr: pct(r[11]),
+        trx_p: Math.round(num(r[12])), trx_n: Math.round(num(r[13])), trx_gr: pct(r[14]),
+        rev_p: Math.round(num(r[15])), rev_n: Math.round(num(r[16])), rev_gr: pct(r[17])
+      },
+      cvm: {
+        oa_p: Math.round(num(r[19])), oa_n: Math.round(num(r[20])), oa_rat: pct(r[21]), oa_gr: pct(r[22]),
+        op_p: Math.round(num(r[23])), op_n: Math.round(num(r[24])), op_rat: pct(r[25]), op_gr: pct(r[26]),
+        trx_p: Math.round(num(r[27])), trx_n: Math.round(num(r[28])), trx_gr: pct(r[29]),
+        rev_p: Math.round(num(r[30])), rev_n: Math.round(num(r[31])), rev_gr: pct(r[32])
+      },
+      core: { oa_p: 0, oa_n: 0, trx_p: 0, trx_n: 0, rev_p: 0, rev_n: 0, rev_gr: 0 }
+    };
+  };
+
+  const taps = [], sfs = [];
+  let clusterPjp = null, clusterAll = null;
+  let section = "tap";
+  for (let i = 4; i < sfRows.length; i++) {
+    const r = sfRows[i];
+    const nm = str(r?.[1]);
+    const tp = str(r?.[2]).toUpperCase();
+    if (!nm) continue;
+    const upNm = nm.toUpperCase();
+    if (upNm === "NAMA SPV" || upNm.startsWith("OA VAS")) continue;
+    if (upNm.includes("CLUSTER") && upNm.includes("PJP")) {
+      clusterPjp = parsePerfRow(r);
+      continue;
+    }
+    if (upNm.includes("CLUSTER") && upNm.includes("ALL")) {
+      clusterAll = parsePerfRow(r);
+      section = "sf";
+      continue;
+    }
+    const rowObj = parsePerfRow(r);
+    if (section === "tap") taps.push(rowObj);
+    else sfs.push(rowObj);
+  }
+
+  // 2. OUTLET TRACKING
+  const otRows = sheetToRows(findSheet(["OUTLET TRACKING"]));
+  let otHdrIdx = 1;
+  for (let i = 0; i < Math.min(5, otRows.length); i++) {
+    if (str(otRows[i]?.[0]).toUpperCase().includes("DIGIPOS")) { otHdrIdx = i; break; }
+  }
+
+  const pjpTapSet = new Set(taps.filter(t => t.tap && t.tap !== "NON TAP").map(t => t.tap.toUpperCase()));
+  const pjpOids = new Set();
+  const makeCoreBucket = () => ({ oa_p: 0, oa_n: 0, trx_p: 0, trx_n: 0, rev_p: 0, rev_n: 0, rev_gr: 0 });
+  const coreByTap = {}, coreBySf = {};
+  const corePjp = makeCoreBucket(), coreAll = makeCoreBucket();
+  const kecMap = {};
+  const health = {
+    vas: { new: 0, grow: 0, stable: 0, drop_mild: 0, drop_heavy: 0, churn: 0, zero: 0 },
+    cvm: { new: 0, grow: 0, stable: 0, drop_mild: 0, drop_heavy: 0, churn: 0, zero: 0 }
+  };
+  const outlets = [];
+  let otTotalRows = 0;
+
+  for (let i = otHdrIdx + 1; i < otRows.length; i++) {
+    const r = otRows[i];
+    if (!r || (r[0] === "" && r[1] === "")) continue;
+    const oid = typeof r[0] === "number" ? String(Math.round(r[0])) : str(r[0]);
+    if (!oid) continue;
+    otTotalRows++;
+    const oname = str(r[1]);
+    const kec = str(r[2]).toUpperCase();
+    const hari = str(r[3]);
+    const sf = str(r[4]);
+    const sfKey = sf.toUpperCase();
+    const tap = str(r[5]).toUpperCase() || "NON TAP";
+    const isPjp = pjpTapSet.size ? pjpTapSet.has(tap) : (tap !== "NON TAP" && sfKey !== "NON PJP");
+    if (isPjp) pjpOids.add(oid);
+
+    const vt_p = Math.round(num(r[7])), vt_n = Math.round(num(r[8]));
+    const vr_p = Math.round(num(r[11])), vr_n = Math.round(num(r[12]));
+    const ct_p = Math.round(num(r[16])), ct_n = Math.round(num(r[17]));
+    const cr_p = Math.round(num(r[20])), cr_n = Math.round(num(r[21]));
+    const kt_p = Math.round(num(r[25])), kt_n = Math.round(num(r[26]));
+    const kr_p = Math.round(num(r[29])), kr_n = Math.round(num(r[30]));
+
+    if (!coreByTap[tap]) coreByTap[tap] = makeCoreBucket();
+    if (!coreBySf[sfKey]) coreBySf[sfKey] = makeCoreBucket();
+    for (const b of [coreAll, coreByTap[tap], coreBySf[sfKey]]) {
+      if (kt_p > 0) b.oa_p++;
+      if (kt_n > 0) b.oa_n++;
+      b.trx_p += kt_p; b.trx_n += kt_n;
+      b.rev_p += kr_p; b.rev_n += kr_n;
+    }
+
+    if (isPjp) {
+      if (kt_p > 0) corePjp.oa_p++;
+      if (kt_n > 0) corePjp.oa_n++;
+      corePjp.trx_p += kt_p; corePjp.trx_n += kt_n;
+      corePjp.rev_p += kr_p; corePjp.rev_n += kr_n;
+
+      const kKey = kec || "UNKNOWN";
+      if (!kecMap[kKey]) kecMap[kKey] = { kec: kKey, taps: new Set(), outlets: 0, vas_oa: 0, vas_p: 0, vas_n: 0, cvm_oa: 0, cvm_p: 0, cvm_n: 0, core_n: 0 };
+      const km = kecMap[kKey];
+      km.taps.add(tap);
+      km.outlets++;
+      if (vt_n > 0) km.vas_oa++;
+      km.vas_p += vr_p; km.vas_n += vr_n;
+      if (ct_n > 0) km.cvm_oa++;
+      km.cvm_p += cr_p; km.cvm_n += cr_n;
+      km.core_n += kr_n;
+
+      const v_st = cvmClassifyHealth(vr_p, vr_n);
+      const c_st = cvmClassifyHealth(cr_p, cr_n);
+      health.vas[v_st]++;
+      health.cvm[c_st]++;
+
+      outlets.push({
+        id: oid, name: oname, kec: kKey, hari: hari || "-", sf, tap,
+        vt_p, vt_n, vr_p, vr_n, v_st,
+        ct_p, ct_n, cr_p, cr_n, c_st,
+        kr_p, kr_n,
+        v_diff: vr_n - vr_p, c_diff: cr_n - cr_p
+      });
+    }
+  }
+
+  const finalizeCore = b => {
+    b.rev_gr = b.rev_p > 0 ? +(((b.rev_n - b.rev_p) / b.rev_p) * 100).toFixed(1) : 0;
+    return b;
+  };
+  finalizeCore(corePjp);
+  finalizeCore(coreAll);
+  taps.forEach(t => { t.core = finalizeCore(coreByTap[t.tap.toUpperCase()] || makeCoreBucket()); });
+  sfs.forEach(s => { s.core = finalizeCore(coreBySf[s.name.toUpperCase()] || makeCoreBucket()); });
+  if (clusterPjp) clusterPjp.core = corePjp;
+  if (clusterAll) clusterAll.core = coreAll;
+
+  // 3. RAW (Daily Trend & Product Category Mix)
+  const rawRows = sheetToRows(findSheet(["RAW"]));
+  const dailyPjpMap = {}, dailyAllMap = {};
+  for (let d = startDay; d <= endDay; d++) {
+    dailyPjpMap[d] = { d, vp: 0, vn: 0, vtp: 0, vtn: 0, cp: 0, cn: 0, ctp: 0, ctn: 0 };
+    dailyAllMap[d] = { d, vp: 0, vn: 0, vtp: 0, vtn: 0, cp: 0, cn: 0, ctp: 0, ctn: 0 };
+  }
+  const catsPjpMap = {}, catsAllMap = {};
+  const normCat = rawCat => {
+    const u = String(rawCat || "").trim().toUpperCase();
+    if (u === "SS") return "Super Seru (ss)";
+    if (u === "CVM") return "CVM";
+    if (u === "01. CORE") return "Core (01. Core)";
+    if (u === "NO") return "Non-Promo (NO)";
+    return "Data / by.U & Lainnya*";
+  };
+  const addCat = (map, cat, isN, price, trx) => {
+    if (!map[cat]) map[cat] = { cat, trx_p: 0, trx_n: 0, rev_p: 0, rev_n: 0, gr: 0 };
+    if (isN) { map[cat].trx_n += trx; map[cat].rev_n += price; }
+    else { map[cat].trx_p += trx; map[cat].rev_p += price; }
+  };
+
+  let rawCount = 0;
+  if (rawRows.length > 1) {
+    const hdr = rawRows[0].map(x => str(x).toUpperCase());
+    const idx = (names, fb) => {
+      for (const n of names) { const j = hdr.indexOf(n); if (j >= 0) return j; }
+      return fb;
+    };
+    const iOid = idx(["OUTLET_ID"], 1), iRs = idx(["RS"], 2), iB = idx(["B#"], 3),
+          iPrice = idx(["PRICE"], 5), iTrx = idx(["TRX_TYPE"], 6),
+          iCat = idx(["CAT"], 11), iRem = idx(["REMARK"], 13), iDay = idx(["DAY"], 14);
+
+    for (let i = 1; i < rawRows.length; i++) {
+      const r = rawRows[i];
+      if (!r || r.length < 6) continue;
+      rawCount++;
+      const bCol = str(r[iB]).toUpperCase();
+      if (bCol !== "VAS") continue;
+      const rem = str(r[iRem]).toUpperCase();
+      if (rem !== "N" && rem !== "N-1") continue;
+      const day = Math.round(num(r[iDay]));
+      if (day < startDay || day > endDay) continue;
+      const isN = rem === "N";
+      const oid = typeof r[iOid] === "number" ? String(Math.round(r[iOid])) : str(r[iOid]);
+      const isPjp = pjpOids.has(oid);
+      const price = num(r[iPrice]);
+      const trx = Math.round(num(r[iTrx]));
+      const rawCat = str(r[iCat]) || str(r[iRs]);
+      const gcat = normCat(rawCat);
+      const isCvm = rawCat.toUpperCase() === "CVM";
+
+      const da = dailyAllMap[day];
+      if (isN) { da.vn += price; da.vtn += trx; if (isCvm) { da.cn += price; da.ctn += trx; } }
+      else { da.vp += price; da.vtp += trx; if (isCvm) { da.cp += price; da.ctp += trx; } }
+      addCat(catsAllMap, gcat, isN, price, trx);
+
+      if (isPjp) {
+        const dp = dailyPjpMap[day];
+        if (isN) { dp.vn += price; dp.vtn += trx; if (isCvm) { dp.cn += price; dp.ctn += trx; } }
+        else { dp.vp += price; dp.vtp += trx; if (isCvm) { dp.cp += price; dp.ctp += trx; } }
+        addCat(catsPjpMap, gcat, isN, price, trx);
+      }
+    }
+  }
+
+  const roundDaily = map => Object.values(map).sort((a, b) => a.d - b.d).map(x => ({
+    d: x.d, vp: Math.round(x.vp), vn: Math.round(x.vn), vtp: x.vtp, vtn: x.vtn,
+    cp: Math.round(x.cp), cn: Math.round(x.cn), ctp: x.ctp, ctn: x.ctn
+  }));
+  const finishCats = map => Object.values(map).map(c => ({
+    cat: c.cat, trx_p: c.trx_p, trx_n: c.trx_n,
+    rev_p: Math.round(c.rev_p), rev_n: Math.round(c.rev_n),
+    gr: c.rev_p > 0 ? +(((c.rev_n - c.rev_p) / c.rev_p) * 100).toFixed(1) : 0
+  })).sort((a, b) => b.rev_n - a.rev_n);
+
+  const kecamatan = Object.values(kecMap).map(k => ({
+    kec: k.kec, tap: [...k.taps].sort().join("/"), outlets: k.outlets,
+    vas_oa: k.vas_oa, vas_n: k.vas_n,
+    vas_gr: k.vas_p > 0 ? +(((k.vas_n - k.vas_p) / k.vas_p) * 100).toFixed(1) : 0,
+    cvm_oa: k.cvm_oa, cvm_n: k.cvm_n,
+    cvm_gr: k.cvm_p > 0 ? +(((k.cvm_n - k.cvm_p) / k.cvm_p) * 100).toFixed(1) : 0,
+    core_n: k.core_n
+  })).sort((a, b) => b.vas_n - a.vas_n);
+
+  const tapsList = ["ALL", ...taps.filter(t => t.tap && t.tap !== "NON TAP").map(t => t.tap)];
+  const periodLbl = `Des 2026 (MTD Hari ${startDay}–${endDay} vs N-1)`;
+
+  return {
+    mode: "CVM",
+    meta: {
+      mode: "CVM",
+      cluster: "Cluster Garut",
+      period: periodLbl,
+      startDay,
+      endDay,
+      rawRows: rawCount,
+      otRows: otTotalRows,
+      pjpCount: outlets.length || clusterPjp?.pjp || 1367,
+      sourceFile: sourceInfo.fileName || "TRACKING CVM DESEMBER.xlsx",
+      lastUpdated: sourceInfo.lastUpdated || "",
+      cvmParserRev: 1
+    },
+    tapsList,
+    pjp: clusterPjp,
+    all: clusterAll,
+    taps,
+    sfs,
+    daily_pjp: roundDaily(dailyPjpMap),
+    daily_all: roundDaily(dailyAllMap),
+    cats_pjp: finishCats(catsPjpMap),
+    cats_all: finishCats(catsAllMap),
+    health,
+    kecamatan,
+    outlets
+  };
+}
+
+function buildDefaultCvmDataset() {
+  const pjpArr = ["CLUSTER GARUT PJP","",1367,772,782,57.2,1.3,480,480,35.1,0.0,16570,16307,-1.6,617254137,611552857,-0.9,536,534,39.1,-0.4,178,173,12.7,-2.8,3068,2968,-3.3,156444875,151527329,-3.1,250,267,1328,1473,37743399,39952702,5.9];
+  const allArr = ["CLUSTER GARUT ALL","",5399,883,896,16.6,1.5,523,526,9.7,0.6,18620,18293,-1.8,675802507,669946309,-0.9,581,582,10.8,0.2,181,177,3.3,-2.2,3252,3156,-3.0,165076082,160332257,-2.9,279,296,1429,1579,40360193,42349900,4.9];
+  const tapArrs = [
+    ["AHMAD RIVAI","BUNGBULANG",186,156,151,81.2,-3.2,117,109,58.6,-6.8,2688,2403,-10.6,96283484,87661244,-9.0,120,108,58.1,-10.0,36,38,20.4,5.6,541,474,-12.4,26361535,23562668,-10.6,50,47,125,115,2920830,2590522,-11.3],
+    ["WAHYU ARIS","CIKAJANG",247,108,105,42.5,-2.8,65,69,27.9,6.2,1058,1061,0.3,40383159,39906539,-1.2,75,81,32.8,8.0,19,25,10.1,31.6,256,268,4.7,12734895,13138647,3.2,31,30,62,56,1519975,1541616,1.4],
+    ["ADE CHANDRA","LIMBANGAN",312,173,179,57.4,3.5,104,102,32.7,-1.9,2552,2706,6.0,87323226,95798813,9.7,116,121,38.8,4.3,36,33,10.6,-8.3,602,601,-0.2,28664944,28514605,-0.5,51,62,199,214,4549024,5296806,16.4],
+    ["YUGA N","PAHLAWAN",436,209,215,49.3,2.9,120,124,28.4,3.3,8229,8170,-0.7,325126461,321265291,-1.2,140,144,33.0,2.9,49,45,10.3,-8.2,1191,1200,0.8,66620466,66395610,-0.3,65,76,818,948,26153649,27346100,4.6],
+    ["NUH IDHAM","PAMEUNGPEUK",186,126,132,71.0,4.8,74,76,40.9,2.7,2043,1967,-3.7,68137807,66920970,-1.8,85,80,43.0,-5.9,38,32,17.2,-15.8,478,425,-11.1,22063035,19915799,-9.7,53,52,124,140,2599921,3177658,22.2],
+    ["NON SF","NON TAP",4032,111,114,2.8,2.7,43,46,1.1,7.0,2050,1986,-3.1,58548370,58393452,-0.3,45,48,1.2,6.7,3,4,0.1,33.3,184,188,2.2,8631207,8804928,2.0,29,29,101,106,2616794,2397198,-8.4]
+  ];
+  const sfArrs = [
+    ["BBL - IMAN SULAEMAN","BUNGBULANG",62,48,46,74.2,-4.2,28,25,40.3,-10.7,530,454,-14.3,18548210,15500778,-16.4,33,29,46.8,-12.1,10,7,11.3,-30.0,137,106,-22.6,6230400,4838718,-22.3,11,13,22,27,412448,735633,78.4],
+    ["BBL-IKSAN ALAMSYAH","BUNGBULANG",62,58,57,91.9,-1.7,46,48,77.4,4.3,1192,1124,-5.7,43637042,41539803,-4.8,48,43,69.4,-10.4,16,20,32.3,25.0,206,195,-5.3,10086385,10178500,0.9,24,19,57,46,1783816,1088867,-39.0],
+    ["BBL - ABDUL FATAH","BUNGBULANG",62,50,48,77.4,-4.0,43,36,58.1,-16.3,966,825,-14.6,34098232,30620663,-10.2,39,36,58.1,-7.7,10,11,17.7,10.0,198,173,-12.6,10044750,8545450,-14.9,15,15,46,42,724566,766022,5.7],
+    ["CKJ - Rangga Anggara Wijaya","CIKAJANG",61,27,27,44.3,0.0,18,20,32.8,11.1,321,347,8.1,12958037,13719662,5.9,19,19,31.1,0.0,7,8,13.1,14.3,74,76,2.7,3655717,3977199,8.8,7,5,14,19,561445,278032,-50.5],
+    ["CKJ - ANDRIANA","CIKAJANG",63,22,19,30.2,-13.6,14,14,22.2,0.0,259,225,-13.1,10590314,9070063,-14.4,17,16,25.4,-5.9,5,6,9.5,20.0,75,64,-14.7,3984830,3206700,-19.5,9,9,22,18,643336,750292,16.6],
+    ["CKJ - HARI HARYANTO","CIKAJANG",61,32,34,55.7,6.2,20,18,29.5,-10.0,263,266,1.1,10061946,9764215,-3.0,23,27,44.3,17.4,5,7,11.5,40.0,69,82,18.8,3398100,4003100,17.8,9,6,16,7,174847,175596,0.4],
+    ["CKJ - YUDI","CIKAJANG",62,27,25,40.3,-7.4,13,17,27.4,30.8,215,223,3.7,6772862,7352599,8.6,16,19,30.6,18.8,2,4,6.5,100.0,38,46,21.1,1696248,1951648,15.1,6,10,10,12,140347,337696,140.6],
+    ["LBG - ALDI PRATAMA","LIMBANGAN",62,33,36,58.1,9.1,15,16,25.8,6.7,252,284,12.7,8799036,13575678,54.3,18,19,30.6,5.6,5,8,12.9,60.0,76,81,6.6,3451050,4079800,18.2,8,8,12,14,315026,348395,10.6],
+    ["LBG - MOCHAMMAD FIQRI PUTRA SOPANDI","LIMBANGAN",63,33,32,50.8,-3.0,21,18,28.6,-14.3,290,243,-16.2,12802047,10997016,-14.1,24,22,34.9,-8.3,9,5,7.9,-44.4,101,73,-27.7,5163389,4061429,-21.3,8,13,10,18,196292,793439,304.2],
+    ["LBG - DEDE MULYANA","LIMBANGAN",63,41,42,66.7,2.4,20,22,34.9,10.0,362,400,10.5,13823046,17140447,24.0,26,28,44.4,7.7,8,7,11.1,-12.5,123,132,7.3,5385802,5709203,6.0,11,16,21,23,321244,587342,82.8],
+    ["LBG - GANJAR HERYAWAN","LIMBANGAN",60,31,32,53.3,3.2,22,19,31.7,-13.6,362,364,0.6,13084291,12663297,-3.2,23,23,38.3,0.0,7,6,10.0,-14.3,101,95,-5.9,4550400,4121100,-9.4,10,12,22,21,887936,835836,-5.9],
+    ["LBG - RONI SUWARNA","LIMBANGAN",64,35,37,57.8,5.7,26,27,42.2,3.8,1286,1415,10.0,38814806,41422375,6.7,25,29,45.3,16.0,7,7,10.9,0.0,201,220,9.5,10114303,10543073,4.2,14,13,134,138,2828526,2731794,-3.4],
+    ["PLW - REIHAN MAULANA SETIAWAN","PAHLAWAN",63,40,38,60.3,-5.0,26,24,38.1,-7.7,628,760,21.0,27681722,31257121,12.9,28,26,41.3,-7.1,13,8,12.7,-38.5,183,200,9.3,8541740,9170528,7.4,12,15,41,111,1257509,2530164,101.2],
+    ["PLW - ELSA PRATAMA","PAHLAWAN",68,29,32,47.1,10.3,19,17,25.0,-10.5,427,468,9.6,18610589,18695425,0.5,23,24,35.3,4.3,9,9,13.2,0.0,147,144,-2.0,7040200,6687207,-5.0,9,14,21,31,1343944,1121486,-16.6],
+    ["PLW - FAJAR SIDIQ","PAHLAWAN",62,32,34,54.8,6.2,13,18,29.0,38.5,258,243,-5.8,10981510,10655070,-3.0,19,18,29.0,-5.3,5,5,8.1,0.0,71,70,-1.4,4153450,4344350,4.6,8,10,15,18,385138,602643,56.5],
+    ["PLW - HERI SUMPENA","PAHLAWAN",62,46,44,71.0,-4.3,24,29,46.8,20.8,5784,5798,0.2,228609517,226172786,-1.1,30,32,51.6,6.7,9,8,12.9,-11.1,559,544,-2.7,35960947,34627997,-3.7,17,18,606,660,20694121,20416750,-1.3],
+    ["PLW - RENDI KUSWANDI","PAHLAWAN",63,23,25,39.7,8.7,16,15,23.8,-6.2,517,477,-7.7,15386048,15960478,3.7,12,13,20.6,8.3,4,3,4.8,-25.0,65,66,1.5,2904674,3180748,9.5,7,9,118,110,1734249,2065418,19.1],
+    ["PLW - Rizki Ramadhan","PAHLAWAN",56,10,12,21.4,20.0,5,4,7.1,-20.0,81,79,-2.5,2827864,3041994,7.6,6,7,12.5,16.7,2,3,5.4,50.0,28,38,35.7,1215150,1585300,30.5,2,3,3,5,99498,165248,66.1],
+    ["PLW - MULYANA","PAHLAWAN",62,29,30,48.4,3.4,17,17,27.4,0.0,534,345,-35.4,21029211,15482417,-26.4,22,24,38.7,9.1,7,9,14.5,28.6,138,138,0.0,6804305,6799480,-0.1,10,7,14,13,639190,444391,-30.5],
+    ["PMP - ABDUL ROBI","PAMEUNGPEUK",62,43,48,77.4,11.6,18,19,30.6,5.6,511,464,-9.2,16466388,14720135,-10.6,24,22,35.5,-8.3,9,8,12.9,-11.1,116,73,-37.1,5108900,3212050,-37.1,20,21,56,61,938609,1290454,37.5],
+    ["PMP - ANDRI HERDIANA","PAMEUNGPEUK",62,40,43,69.4,7.5,28,28,45.2,0.0,725,756,4.3,24341356,27616430,13.5,28,31,50.0,10.7,14,11,17.7,-21.4,172,198,15.1,7879655,9409050,19.4,16,15,33,26,761434,673989,-11.5],
+    ["PMP - MAHMUD PURNAMA","PAMEUNGPEUK",62,43,41,66.1,-4.7,28,29,46.8,3.6,807,747,-7.4,27330063,24584405,-10.0,33,27,43.5,-18.2,15,13,21.0,-13.3,190,154,-18.9,9074480,7294699,-19.6,17,16,35,53,899878,1213215,34.8],
+    ["NON PJP","NON TAP",4032,111,114,2.8,2.7,43,46,1.1,7.0,2050,1986,-3.1,58548370,58393452,-0.3,45,48,1.2,6.7,3,4,0.1,33.3,184,188,2.2,8631207,8804928,2.0,28,26,93,98,2065895,2075705,0.5]
+  ];
+  const dp = [
+    [1,45218635,57611052,1304,1520,11244944,15492819,219,294],[2,57448716,52935619,1553,1380,15918469,14771674,326,291],
+    [3,54942372,52655820,1453,1375,14792977,13525018,290,269],[4,48621127,49857455,1330,1327,14024492,12741346,260,258],
+    [5,48488071,47411672,1300,1275,11077435,10790633,218,212],[6,53335351,49606216,1464,1381,12351079,12952360,255,254],
+    [7,53433120,52944428,1485,1437,13122111,13845078,253,267],[8,52491495,51631978,1336,1304,12369205,11648079,242,237],
+    [9,50903888,52998507,1346,1369,13204333,11384941,256,212],[10,52804439,44874628,1382,1237,13904200,11939840,268,234],
+    [11,52566149,46755786,1352,1307,13876663,10605801,262,204],[12,47000774,52269696,1265,1395,10558967,11829740,219,236]
+  ].map(x => ({ d:x[0], vp:x[1], vn:x[2], vtp:x[3], vtn:x[4], cp:x[5], cn:x[6], ctp:x[7], ctn:x[8] }));
+  const da = [
+    [1,51012883,62720266,1497,1694,12138994,16493669,238,313],[2,62723521,58183492,1782,1542,16394619,15369424,337,305],
+    [3,60117086,57921534,1632,1548,15876677,14290768,314,287],[4,54633252,53948190,1522,1477,14965541,13270546,280,273],
+    [5,53619247,52488499,1488,1447,11698415,11641535,232,228],[6,57469438,54447769,1614,1562,13061329,13845157,270,273],
+    [7,56109297,57263911,1558,1614,13521911,14471430,262,282],[8,56877496,57131509,1484,1491,12844577,12871027,254,259],
+    [9,56672433,57634441,1551,1526,14294990,11941241,278,226],[10,58335489,49928389,1566,1406,14753949,12682370,284,248],
+    [11,57543382,53072111,1514,1470,14706113,11224100,279,217],[12,52157857,56438540,1448,1549,10999217,12684090,229,254]
+  ].map(x => ({ d:x[0], vp:x[1], vn:x[2], vtp:x[3], vtn:x[4], cp:x[5], cn:x[6], ctp:x[7], ctn:x[8] }));
+
+  return {
+    mode: "CVM",
+    meta: {
+      mode: "CVM", cluster: "Cluster Garut", period: "Des 2026 (MTD Hari 1–12 vs N-1)",
+      startDay: 1, endDay: 12, rawRows: 32035, otRows: 5507, pjpCount: 1367,
+      sourceFile: "TRACKING CVM DESEMBER.xlsx", lastUpdated: "", cvmParserRev: 1
+    },
+    tapsList: ["ALL", "BUNGBULANG", "CIKAJANG", "LIMBANGAN", "PAHLAWAN", "PAMEUNGPEUK"],
+    pjp: cvmUnpackPerf(pjpArr),
+    all: cvmUnpackPerf(allArr),
+    taps: tapArrs.map(cvmUnpackPerf),
+    sfs: sfArrs.map(cvmUnpackPerf),
+    daily_pjp: dp,
+    daily_all: da,
+    cats_pjp: [
+      { cat: "Super Seru (ss)", trx_p: 5106, trx_n: 5138, rev_p: 218598126, rev_n: 224762120, gr: 2.8 },
+      { cat: "Data / by.U & Lainnya*", trx_p: 6535, trx_n: 6140, rev_p: 187264421, rev_n: 172743231, gr: -7.8 },
+      { cat: "CVM", trx_p: 3068, trx_n: 2968, rev_p: 156444875, rev_n: 151527329, gr: -3.1 },
+      { cat: "Core (01. Core)", trx_p: 1328, trx_n: 1473, rev_p: 37743399, rev_n: 39952702, gr: 5.9 },
+      { cat: "Non-Promo (NO)", trx_p: 533, trx_n: 588, rev_p: 17203316, rev_n: 22567475, gr: 31.2 }
+    ],
+    cats_all: [
+      { cat: "Super Seru (ss)", trx_p: 5535, trx_n: 5531, rev_p: 235746570, rev_n: 241412743, gr: 2.4 },
+      { cat: "Data / by.U & Lainnya*", trx_p: 7769, trx_n: 7370, rev_p: 214232655, rev_n: 197818681, gr: -7.7 },
+      { cat: "CVM", trx_p: 3257, trx_n: 3165, rev_p: 165256332, rev_n: 160785357, gr: -2.7 },
+      { cat: "Core (01. Core)", trx_p: 1429, trx_n: 1579, rev_p: 40360193, rev_n: 42349900, gr: 4.9 },
+      { cat: "Non-Promo (NO)", trx_p: 666, trx_n: 681, rev_p: 21675631, rev_n: 28811970, gr: 32.9 }
+    ],
+    health: {
+      vas: { new: 89, grow: 309, stable: 30, drop_mild: 126, drop_heavy: 228, churn: 79, zero: 506 },
+      cvm: { new: 102, grow: 189, stable: 38, drop_mild: 55, drop_heavy: 150, churn: 104, zero: 729 }
+    },
+    kecamatan: [
+      { kec: "TAROGONG KIDUL", tap: "PAHLAWAN", outlets: 77, vas_oa: 49, vas_n: 234147743, vas_gr: -0.8, cvm_oa: 36, cvm_n: 36484045, cvm_gr: -1.2, core_n: 21971075 },
+      { kec: "BALUBUR LIMBANGAN", tap: "LIMBANGAN", outlets: 49, vas_oa: 30, vas_n: 37620057, vas_gr: 7.0, cvm_oa: 21, cvm_n: 8997673, cvm_gr: 3.9, core_n: 2589898 },
+      { kec: "GARUT KOTA", tap: "CIKAJANG/PAHLAWAN", outlets: 69, vas_oa: 38, vas_n: 31076422, vas_gr: 13.7, cvm_oa: 26, cvm_n: 9146078, cvm_gr: 7.5, core_n: 2530164 },
+      { kec: "PAMEUNGPEUK", tap: "PAMEUNGPEUK", outlets: 83, vas_oa: 60, vas_n: 29564853, vas_gr: 5.8, cvm_oa: 33, cvm_n: 9042150, cvm_gr: -5.8, core_n: 1249769 },
+      { kec: "BUNGBULANG", tap: "BUNGBULANG", outlets: 55, vas_oa: 45, vas_n: 25120910, vas_gr: -4.3, cvm_oa: 35, cvm_n: 7148268, cvm_gr: -11.3, core_n: 927810 },
+      { kec: "CIKELET", tap: "PAMEUNGPEUK", outlets: 58, vas_oa: 37, vas_n: 20451320, vas_gr: -9.4, cvm_oa: 25, cvm_n: 5896649, cvm_gr: -13.4, core_n: 1016815 },
+      { kec: "CISEWU", tap: "BUNGBULANG", outlets: 23, vas_oa: 18, vas_n: 19391461, vas_gr: -9.6, cvm_oa: 14, cvm_n: 5500250, cvm_gr: -17.4, core_n: 262643 },
+      { kec: "KARANGPAWITAN", tap: "PAHLAWAN/PAMEUNGPEUK", outlets: 63, vas_oa: 29, vas_n: 15263519, vas_gr: -27.6, cvm_oa: 24, cvm_n: 6799480, cvm_gr: -0.8, core_n: 444391 },
+      { kec: "CARINGIN", tap: "BUNGBULANG/PAHLAWAN", outlets: 32, vas_oa: 27, vas_n: 14391419, vas_gr: -11.7, cvm_oa: 20, cvm_n: 4091050, cvm_gr: 10.4, core_n: 537746 },
+      { kec: "CISURUPAN", tap: "CIKAJANG/LIMBANGAN", outlets: 57, vas_oa: 26, vas_n: 12774568, vas_gr: 12.7, cvm_oa: 18, cvm_n: 3910549, cvm_gr: 1.3, core_n: 280939 },
+      { kec: "CIKAJANG", tap: "CIKAJANG", outlets: 79, vas_oa: 25, vas_n: 12629402, vas_gr: -5.4, cvm_oa: 20, cvm_n: 4032650, cvm_gr: -4.5, core_n: 938635 },
+      { kec: "MEKARMUKTI", tap: "BUNGBULANG", outlets: 23, vas_oa: 20, vas_n: 12495073, vas_gr: -11.3, cvm_oa: 15, cvm_n: 3269500, cvm_gr: -12.1, core_n: 249586 }
+    ],
+    outlets: [
+      { id:"6001166059", name:"KIMNOON CELL", kec:"TAROGONG KIDUL", hari:"Jumat", sf:"PLW - HERI SUMPENA", tap:"PAHLAWAN", vt_p:5349, vt_n:5383, vr_p:213348637, vr_n:211047547, v_st:"drop_mild", ct_p:457, ct_n:444, cr_p:31425298, cr_n:30159697, c_st:"drop_mild", kr_p:19988442, kr_n:19584015, v_diff:-2301090, c_diff:-1265601 },
+      { id:"2201002005", name:"R 2 CELL 4", kec:"BALUBUR LIMBANGAN", hari:"Rabu", sf:"LBG - RONI SUWARNA", tap:"LIMBANGAN", vt_p:928, vt_n:1017, vr_p:26136084, vr_n:27677293, v_st:"grow", ct_p:108, ct_n:126, cr_p:5836126, cr_n:6251323, c_st:"grow", kr_p:2110063, kr_n:1982134, v_diff:1541209, c_diff:415197 },
+      { id:"2201054400", name:"Armita new", kec:"KARANGPAWITAN", hari:"Selasa", sf:"PLW - Mulyana", tap:"PAHLAWAN", vt_p:200, vt_n:0, vr_p:4947116, vr_n:0, v_st:"churn", ct_p:18, ct_n:0, cr_p:909680, cr_n:0, c_st:"churn", kr_p:18598, kr_n:0, v_diff:-4947116, c_diff:-909680 },
+      { id:"2201001447", name:"SITI N", kec:"PAMEUNGPEUK", hari:"Selasa", sf:"PMP - ABDUL ROBI", tap:"PAMEUNGPEUK", vt_p:73, vt_n:24, vr_p:3195195, vr_n:998197, v_st:"drop_heavy", ct_p:24, ct_n:7, cr_p:1065800, cr_n:350350, c_st:"drop_heavy", kr_p:45450, kr_n:0, v_diff:-2196998, c_diff:-715450 },
+      { id:"2201001982", name:"EKA JAYA 094", kec:"BUNGBULANG", hari:"Jumat", sf:"BBL - IMAN SULAEMAN", tap:"BUNGBULANG", vt_p:49, vt_n:26, vr_p:2966796, vr_n:1479896, v_st:"drop_heavy", ct_p:21, ct_n:7, cr_p:1286200, cr_n:514950, c_st:"drop_heavy", kr_p:0, kr_n:45450, v_diff:-1486900, c_diff:-771250 }
+    ]
+  };
+}
+
+function cvmGetDynamicInsights(ds) {
+  const pjpTaps = (ds.taps || []).filter(t => t.tap && t.tap !== "NON TAP");
+  const pjpSfs = (ds.sfs || []).filter(s => s.tap && s.tap !== "NON TAP");
+  const bestVasTap = [...pjpTaps].sort((a, b) => b.vas.rev_gr - a.vas.rev_gr)[0];
+  const bestCvmTap = [...pjpTaps].sort((a, b) => b.cvm.rev_gr - a.cvm.rev_gr)[0];
+  const worstCvmTap = [...pjpTaps].sort((a, b) => a.cvm.rev_gr - b.cvm.rev_gr)[0];
+  const secondWorstCvmTap = [...pjpTaps].sort((a, b) => a.cvm.rev_gr - b.cvm.rev_gr)[1];
+  const bestVasSf = [...pjpSfs].sort((a, b) => b.vas.rev_gr - a.vas.rev_gr)[0];
+  const bestCvmSf = [...pjpSfs].sort((a, b) => b.cvm.rev_gr - a.cvm.rev_gr)[0];
+  const worstCvmSf = [...pjpSfs].sort((a, b) => a.cvm.rev_gr - b.cvm.rev_gr)[0];
+  const worstVasSf = [...pjpSfs].sort((a, b) => a.vas.rev_gr - b.vas.rev_gr)[0];
+  const topOutlet = [...(ds.outlets || [])].sort((a, b) => b.vr_n - a.vr_n)[0];
+  const topChurn = [...(ds.outlets || [])].filter(o => o.v_st === "churn").sort((a, b) => b.vr_p - a.vr_p)[0];
+  const topOutVasShare = (topOutlet && ds.pjp?.vas?.rev_n) ? (topOutlet.vr_n / ds.pjp.vas.rev_n * 100) : 0;
+  const topOutCvmShare = (topOutlet && ds.pjp?.cvm?.rev_n) ? (topOutlet.cr_n / ds.pjp.cvm.rev_n * 100) : 0;
+  return { bestVasTap, bestCvmTap, worstCvmTap, secondWorstCvmTap, bestVasSf, bestCvmSf, worstCvmSf, worstVasSf, topOutlet, topChurn, topOutVasShare, topOutCvmShare };
+}
+
+function buildCvmDailyLineSvg(rows, metric) {
+  if (!rows || !rows.length) {
+    return `<div class="py-8 text-center text-xs text-[var(--muted-foreground)]">Data harian (Sheet RAW) belum tersedia.</div>`;
+  }
+  const isVas = metric === "vas";
+  const valsN = rows.map(r => isVas ? r.vn : r.cn);
+  const valsP = rows.map(r => isVas ? r.vp : r.cp);
+  const rawMax = Math.max(...valsN, ...valsP, 1);
+  const rawMin = Math.min(...valsN, ...valsP, rawMax);
+  const padSpan = Math.max((rawMax - rawMin) * 0.25, rawMax * 0.08);
+  const minVal = Math.max(0, Math.floor((rawMin - padSpan) / 1e6) * 1e6);
+  const maxVal = Math.ceil((rawMax + padSpan) / 1e6) * 1e6;
+  const span = Math.max(maxVal - minVal, 1e6);
+
+  const W = 680, H = 240, padL = 58, padR = 22, padT = 26, padB = 34;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const stepX = rows.length > 1 ? plotW / (rows.length - 1) : plotW;
+  const yOf = v => padT + plotH - ((v - minVal) / span) * plotH;
+  const xOf = idx => padL + stepX * idx;
+
+  let grid = "";
+  for (let i = 0; i <= 4; i++) {
+    const y = padT + (plotH * i / 4);
+    const v = maxVal - (span * i / 4);
+    grid += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="var(--border)" stroke-dasharray="3,3" stroke-width="1"/>`;
+    grid += `<text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="var(--muted-foreground)" font-size="12">${(v / 1e6).toFixed(0)} Jt</text>`;
+  }
+
+  const ptsP = rows.map((r, i) => `${xOf(i).toFixed(1)},${yOf(isVas ? r.vp : r.cp).toFixed(1)}`);
+  const ptsN = rows.map((r, i) => `${xOf(i).toFixed(1)},${yOf(isVas ? r.vn : r.cn).toFixed(1)}`);
+  const baseY = (padT + plotH).toFixed(1);
+  const areaPath = `M ${xOf(0).toFixed(1)},${baseY} L ${ptsN.join(" L ")} L ${xOf(rows.length - 1).toFixed(1)},${baseY} Z`;
+
+  let nodes = "";
+  const hitW = rows.length > 1 ? stepX : plotW;
+  rows.forEach((r, idx) => {
+    const cx = xOf(idx);
+    const vP = isVas ? r.vp : r.cp;
+    const vN = isVas ? r.vn : r.cn;
+    const yP = yOf(vP);
+    const yN = yOf(vN);
+    const gr = vP > 0 ? ((vN - vP) / vP * 100) : 0;
+    const tip = `Hari ${r.d}: N ${fmtRp(vN)} vs N-1 ${fmtRp(vP)} (${fmtPct(gr, true)})`;
+    const dotCol = vN >= vP ? "var(--chart-1)" : "var(--warning)";
+    const lblY = vN >= vP ? (yN - 11) : (yN + 18);
+    const safeLblY = Math.max(padT + 2, Math.min(padT + plotH - 4, lblY));
+
+    nodes += `<g class="cursor-pointer" onmouseenter="cvmShowDayTip(${idx})" onmouseleave="cvmHideDayTip()">`;
+    nodes += `<rect x="${(cx - hitW / 2).toFixed(1)}" y="${padT}" width="${hitW.toFixed(1)}" height="${plotH + padB}" fill="transparent"><title>${tip}</title></rect>`;
+    nodes += `<line id="cvmDayGuide_${idx}" x1="${cx.toFixed(1)}" y1="${padT}" x2="${cx.toFixed(1)}" y2="${baseY}" stroke="var(--primary)" stroke-width="1" stroke-dasharray="3,3" opacity="0"/>`;
+    nodes += `<circle cx="${cx.toFixed(1)}" cy="${yP.toFixed(1)}" r="3.5" fill="var(--card)" stroke="var(--chart-2)" stroke-width="2"/>`;
+    nodes += `<circle cx="${cx.toFixed(1)}" cy="${yN.toFixed(1)}" r="5" fill="${dotCol}" stroke="var(--card)" stroke-width="2"/>`;
+    if (rows.length <= 14 ? (idx % 2 === 0 || idx === rows.length - 1 || idx === rows.length - 2 || idx === rows.length - 3) : (idx % 3 === 0 || idx === rows.length - 1)) {
+      nodes += `<text x="${cx.toFixed(1)}" y="${safeLblY.toFixed(1)}" text-anchor="middle" fill="var(--foreground)" font-size="12" font-weight="600">${fmtDec(vN / 1e6, 1)}</text>`;
+    }
+    nodes += `<text x="${cx.toFixed(1)}" y="${H - 10}" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">H${r.d}</text>`;
+    nodes += `</g>`;
+  });
+
+  const gradId = `cvmLineGrad_${metric}_${state.cvmScope}`;
+  return `
+    <svg viewBox="0 0 ${W} ${H}" class="w-full min-w-[540px] h-auto block select-none" role="img" aria-label="Grafik Garis Tren Revenue Harian">
+      <defs>
+        <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="var(--chart-1)" stop-opacity="0.22"/>
+          <stop offset="100%" stop-color="var(--chart-1)" stop-opacity="0.01"/>
+        </linearGradient>
+      </defs>
+      ${grid}
+      <path d="${areaPath}" fill="url(#${gradId})"/>
+      <polyline points="${ptsP.join(" ")}" fill="none" stroke="var(--chart-2)" stroke-width="2.2" stroke-dasharray="5,4" stroke-linecap="round" stroke-linejoin="round" opacity="0.8"/>
+      <polyline points="${ptsN.join(" ")}" fill="none" stroke="var(--chart-1)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+      ${nodes}
+    </svg>`;
+}
+
+function cvmShowDayTip(idx) {
+  if (!CVM_DATA) return;
+  const rows = state.cvmScope === "pjp" ? CVM_DATA.daily_pjp : CVM_DATA.daily_all;
+  const r = rows[idx];
+  if (!r) return;
+  rows.forEach((_, i) => {
+    const g = document.getElementById("cvmDayGuide_" + i);
+    if (g) g.setAttribute("opacity", i === idx ? "0.65" : "0");
+  });
+  const isVas = state.cvmTrendMetric === "vas";
+  const vN = isVas ? r.vn : r.cn, vP = isVas ? r.vp : r.cp;
+  const tN = isVas ? r.vtn : r.ctn, tP = isVas ? r.vtp : r.ctp;
+  const gr = vP > 0 ? ((vN - vP) / vP * 100) : 0;
+  const el = document.getElementById("cvm-day-tip");
+  if (el) {
+    el.innerHTML = `<span class="font-bold">Hari ke-${r.d} (${isVas ? "VAS" : "CVM"}):</span> N <span class="font-bold tabular-nums">${fmtRp(vN)}</span> (${fmt(tN)} trx) vs N-1 <span class="tabular-nums">${fmtRp(vP)}</span> (${fmt(tP)} trx) &middot; ${cvmGrBadge(gr)}`;
+  }
+}
+
+function cvmHideDayTip() {
+  if (!CVM_DATA) return;
+  const rows = state.cvmScope === "pjp" ? CVM_DATA.daily_pjp : CVM_DATA.daily_all;
+  rows.forEach((_, i) => {
+    const g = document.getElementById("cvmDayGuide_" + i);
+    if (g) g.setAttribute("opacity", "0");
+  });
+  const el = document.getElementById("cvm-day-tip");
+  if (el) el.innerHTML = `<span class="text-[var(--muted-foreground)]">Arahkan kursor ke titik hari pada grafik garis untuk melihat detail Revenue &amp; Transaksi harian (N vs N-1).</span>`;
+}
+
+function renderCvmOverview() {
+  const ds = CVM_DATA;
+  if (!ds) return "";
+  const selectedTapObj = state.tap !== "ALL" ? ds.taps.find(t => t.tap === state.tap) : null;
+  const agg = selectedTapObj || (state.cvmScope === "pjp" ? ds.pjp : ds.all);
+  const cvmShare = agg.vas.rev_n > 0 ? (agg.cvm.rev_n / agg.vas.rev_n * 100) : 0;
+  const dailyRows = state.cvmScope === "pjp" ? ds.daily_pjp : ds.daily_all;
+  const cats = state.cvmScope === "pjp" ? ds.cats_pjp : ds.cats_all;
+  const catTotalN = cats.reduce((s, c) => s + c.rev_n, 0) || 1;
+  const catColors = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)"];
+  const tapRows = (state.cvmScope === "pjp" ? ds.taps.filter(t => t.tap !== "NON TAP") : ds.taps)
+    .filter(t => state.tap === "ALL" || t.tap === state.tap);
+  const ins = cvmGetDynamicInsights(ds);
+  const scopeTitle = selectedTapObj ? `TAP ${selectedTapObj.tap} (${selectedTapObj.name})` : (state.cvmScope === "pjp" ? "Cluster Garut PJP" : "Cluster Garut ALL");
+
+  return `
+    <!-- 5 Executive KPI Cards -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3">
+      <div class="exec-card p-3.5 space-y-1.5" style="border-top:3px solid var(--chart-1);">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold text-[var(--muted-foreground)]">Revenue VAS (${escHtml(scopeTitle)})</span>
+          ${cvmGrBadge(agg.vas.rev_gr)}
+        </div>
+        <div class="text-xl font-bold tabular-nums">${fmtRp(agg.vas.rev_n)}</div>
+        <div class="text-xs text-[var(--muted-foreground)] tabular-nums">N-1: ${fmtRp(agg.vas.rev_p)} &middot; ${fmt(agg.vas.trx_n)} trx (${fmtPct(agg.vas.trx_gr, true)})</div>
+      </div>
+
+      <div class="exec-card p-3.5 space-y-1.5" style="border-top:3px solid var(--chart-3);">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold text-[var(--muted-foreground)]">Revenue CVM (MTD)</span>
+          ${cvmGrBadge(agg.cvm.rev_gr)}
+        </div>
+        <div class="text-xl font-bold tabular-nums">${fmtRp(agg.cvm.rev_n)}</div>
+        <div class="text-xs text-[var(--muted-foreground)] tabular-nums">Share CVM/VAS: <strong class="text-[var(--foreground)]">${fmtDec(cvmShare, 1)}%</strong> &middot; N-1: ${fmtRp(agg.cvm.rev_p)}</div>
+      </div>
+
+      <div class="exec-card p-3.5 space-y-1.5" style="border-top:3px solid var(--chart-2);">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold text-[var(--muted-foreground)]">Penetrasi OA &amp; OP VAS</span>
+          ${cvmGrBadge(agg.vas.oa_gr)}
+        </div>
+        <div class="text-xl font-bold tabular-nums">${fmt(agg.vas.oa_n)} <span class="text-xs font-semibold text-[var(--muted-foreground)]">OA (${fmtDec(agg.vas.oa_rat, 1)}%)</span></div>
+        <div class="text-xs text-[var(--muted-foreground)] tabular-nums">OP: <strong class="text-[var(--foreground)]">${fmt(agg.vas.op_n)}</strong> (${fmtDec(agg.vas.op_rat, 1)}%) &middot; Base: ${fmt(agg.pjp)}</div>
+      </div>
+
+      <div class="exec-card p-3.5 space-y-1.5" style="border-top:3px solid var(--warning);">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold text-[var(--muted-foreground)]">Penetrasi OA &amp; OP CVM</span>
+          ${cvmGrBadge(agg.cvm.oa_gr)}
+        </div>
+        <div class="text-xl font-bold tabular-nums">${fmt(agg.cvm.oa_n)} <span class="text-xs font-semibold text-[var(--muted-foreground)]">OA (${fmtDec(agg.cvm.oa_rat, 1)}%)</span></div>
+        <div class="text-xs text-[var(--muted-foreground)] tabular-nums">OP: <strong class="text-[var(--foreground)]">${fmt(agg.cvm.op_n)}</strong> (${fmtDec(agg.cvm.op_rat, 1)}%, ${fmtPct(agg.cvm.op_gr, true)})</div>
+      </div>
+
+      <div class="exec-card p-3.5 space-y-1.5" style="border-top:3px solid var(--success);">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold text-[var(--muted-foreground)]">Bonus: Revenue CORE</span>
+          ${cvmGrBadge(agg.core?.rev_gr || 0)}
+        </div>
+        <div class="text-xl font-bold tabular-nums">${fmtRp(agg.core?.rev_n || 0)}</div>
+        <div class="text-xs text-[var(--muted-foreground)] tabular-nums">OA CORE: ${fmt(agg.core?.oa_n || 0)} (N-1: ${fmt(agg.core?.oa_p || 0)}) &middot; ${fmt(agg.core?.trx_n || 0)} trx</div>
+      </div>
+    </section>
+
+    <!-- Line Chart Daily Trend + Category Mix -->
+    <section class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+      <div class="exec-card p-4 xl:col-span-7 space-y-3 min-w-0">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold">Tren Revenue Harian — Grafik Garis (Hari ${ds.meta.startDay}–${ds.meta.endDay} &middot; N vs N-1)</h2>
+            <div class="text-xs text-[var(--muted-foreground)]">Sumber: Sheet RAW (${fmt(ds.meta.rawRows || 0)} transaksi &middot; ${state.cvmScope === "pjp" ? "Cluster PJP" : "Cluster ALL"})</div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" class="pill-btn px-2.5 py-1 rounded-md border text-xs font-medium cursor-pointer" data-active="${state.cvmTrendMetric === "vas"}" onclick="state.cvmTrendMetric='vas';render()">VAS</button>
+            <button type="button" class="pill-btn px-2.5 py-1 rounded-md border text-xs font-medium cursor-pointer" data-active="${state.cvmTrendMetric === "cvm"}" onclick="state.cvmTrendMetric='cvm';render()">CVM</button>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-4 text-xs text-[var(--muted-foreground)]">
+          <span class="inline-flex items-center gap-1.5"><span class="w-5 border-t-2 border-dashed border-[var(--chart-2)] inline-block"></span>Garis N-1</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-5 border-t-2 border-[var(--chart-1)] inline-block"></span>Garis N</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[var(--chart-1)] inline-block"></span>Titik N ≥ N-1</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[var(--warning)] inline-block"></span>Titik N &lt; N-1</span>
+        </div>
+        <div class="overflow-x-auto">${buildCvmDailyLineSvg(dailyRows, state.cvmTrendMetric)}</div>
+        <div id="cvm-day-tip" class="text-xs px-3 py-2 rounded-lg bg-[var(--secondary)] text-[var(--foreground)]">
+          <span class="text-[var(--muted-foreground)]">Arahkan kursor ke titik hari pada grafik garis untuk melihat detail Revenue &amp; Transaksi harian (N vs N-1).</span>
+        </div>
+      </div>
+
+      <div class="exec-card p-4 xl:col-span-5 space-y-3 min-w-0 flex flex-col justify-between">
+        <div class="space-y-3">
+          <div>
+            <h2 class="text-sm font-bold">Komposisi Kategori Produk VAS (RAW)</h2>
+            <div class="text-xs text-[var(--muted-foreground)]">Kontribusi revenue per kategori (${state.cvmScope === "pjp" ? "Cluster PJP" : "Cluster ALL"})</div>
+          </div>
+          <div class="space-y-3">
+            ${cats.map((c, i) => {
+              const share = (c.rev_n / catTotalN) * 100;
+              return `
+                <div class="space-y-1">
+                  <div class="flex items-center justify-between gap-2 text-xs">
+                    <span class="font-semibold truncate">${escHtml(c.cat)}</span>
+                    <span class="flex items-center gap-2 shrink-0 tabular-nums">
+                      <span class="font-bold">${fmtRp(c.rev_n)}</span>
+                      <span class="text-[var(--muted-foreground)]">(${fmtDec(share, 1)}%)</span>
+                      ${cvmGrBadge(c.gr)}
+                    </span>
+                  </div>
+                  <div class="w-full h-2.5 rounded-full bg-[var(--secondary)] overflow-hidden">
+                    <div class="h-full rounded-full" style="width:${Math.max(3, share).toFixed(1)}%;background:${catColors[i % catColors.length]}"></div>
+                  </div>
+                </div>`;
+            }).join("")}
+          </div>
+        </div>
+        <div class="text-xs text-[var(--muted-foreground)] bg-[var(--secondary)] rounded-lg p-2.5 leading-relaxed">
+          <strong class="text-[var(--foreground)]">*Catatan Data RAW:</strong> Baris bulan N tanpa label <code class="font-mono">RS/cat</code> otomatis dikelompokkan sepadan dengan BYU/DATA/Voice/Roaming N-1 agar perbandingan MoM akurat.
+        </div>
+      </div>
+    </section>
+
+    <!-- TAP Performance Table -->
+    <section class="exec-card">
+      <div class="p-4 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-bold">Ringkasan Pencapaian per TAP (VAS, CVM &amp; CORE)</h2>
+          <div class="text-xs text-[var(--muted-foreground)]">Klik baris TAP untuk drill-down ke detail SF di TAP tersebut</div>
+        </div>
+        <span class="text-xs text-[var(--muted-foreground)]">Revenue dalam Juta Rupiah (Jt)</span>
+      </div>
+      <div class="exec-table-wrap">
+        <table class="exec-table">
+          <thead>
+            <tr>
+              <th class="text-left">TAP &amp; SPV</th>
+              <th class="text-right">PJP</th>
+              <th class="text-right">OA VAS</th>
+              <th class="text-right">OP VAS</th>
+              <th class="text-right">Rev VAS N</th>
+              <th class="text-right">GR VAS</th>
+              <th class="text-right">OA CVM</th>
+              <th class="text-right">OP CVM</th>
+              <th class="text-right">Rev CVM N</th>
+              <th class="text-right">GR CVM</th>
+              <th class="text-right">Rev CORE N</th>
+              <th class="text-right">GR CORE</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${tapRows.map(t => `
+              <tr class="cursor-pointer" onclick="state.tap='${t.tap === "NON TAP" ? "ALL" : escJs(t.tap)}'; renderTapButtons(); switchTab('sf')">
+                <td>
+                  <div class="font-bold text-[var(--foreground)]">${escHtml(t.tap)}</div>
+                  <div class="text-xs text-[var(--muted-foreground)]">${escHtml(t.name)}</div>
+                </td>
+                <td class="text-right tabular-nums">${fmt(t.pjp)}</td>
+                <td class="text-right tabular-nums"><div class="font-semibold">${fmt(t.vas.oa_n)}</div><div class="text-xs text-[var(--muted-foreground)]">${fmtDec(t.vas.oa_rat, 1)}%</div></td>
+                <td class="text-right tabular-nums"><div>${fmt(t.vas.op_n)}</div><div class="text-xs text-[var(--muted-foreground)]">${fmtDec(t.vas.op_rat, 1)}%</div></td>
+                <td class="text-right tabular-nums font-bold">${cvmFmtCompact(t.vas.rev_n)}</td>
+                <td class="text-right">${cvmGrBadge(t.vas.rev_gr)}</td>
+                <td class="text-right tabular-nums"><div class="font-semibold">${fmt(t.cvm.oa_n)}</div><div class="text-xs text-[var(--muted-foreground)]">${fmtDec(t.cvm.oa_rat, 1)}%</div></td>
+                <td class="text-right tabular-nums"><div>${fmt(t.cvm.op_n)}</div><div class="text-xs text-[var(--muted-foreground)]">${fmtDec(t.cvm.op_rat, 1)}%</div></td>
+                <td class="text-right tabular-nums font-bold">${cvmFmtCompact(t.cvm.rev_n)}</td>
+                <td class="text-right">${cvmGrBadge(t.cvm.rev_gr)}</td>
+                <td class="text-right tabular-nums">${cvmFmtCompact(t.core?.rev_n || 0)}</td>
+                <td class="text-right">${cvmGrBadge(t.core?.rev_gr || 0)}</td>
+              </tr>`).join("")}
+            <tr class="row-total">
+              <td>${escHtml(agg.name || scopeTitle)}</td>
+              <td class="text-right tabular-nums">${fmt(agg.pjp)}</td>
+              <td class="text-right tabular-nums">${fmt(agg.vas.oa_n)} (${fmtDec(agg.vas.oa_rat, 1)}%)</td>
+              <td class="text-right tabular-nums">${fmt(agg.vas.op_n)} (${fmtDec(agg.vas.op_rat, 1)}%)</td>
+              <td class="text-right tabular-nums">${cvmFmtCompact(agg.vas.rev_n)}</td>
+              <td class="text-right">${cvmGrBadge(agg.vas.rev_gr)}</td>
+              <td class="text-right tabular-nums">${fmt(agg.cvm.oa_n)} (${fmtDec(agg.cvm.oa_rat, 1)}%)</td>
+              <td class="text-right tabular-nums">${fmt(agg.cvm.op_n)} (${fmtDec(agg.cvm.op_rat, 1)}%)</td>
+              <td class="text-right tabular-nums">${cvmFmtCompact(agg.cvm.rev_n)}</td>
+              <td class="text-right">${cvmGrBadge(agg.cvm.rev_gr)}</td>
+              <td class="text-right tabular-nums">${cvmFmtCompact(agg.core?.rev_n || 0)}</td>
+              <td class="text-right">${cvmGrBadge(agg.core?.rev_gr || 0)}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 3 Dynamic Priority Action Cards -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <div class="exec-card p-4 space-y-2" style="border-left:4px solid var(--error);">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-bold uppercase text-[var(--error)]">Urgent: Fokus Recovery</span>
+          <button type="button" class="text-xs text-[var(--link)] font-semibold hover:underline cursor-pointer" onclick="state.tap='${escJs(ins.worstCvmTap?.tap || "ALL")}'; renderTapButtons(); switchTab('sf')">Lihat SF &rarr;</button>
+        </div>
+        <div class="text-sm font-bold">${escHtml(ins.worstCvmTap?.tap || "-")} (${fmtPct(ins.worstCvmTap?.cvm?.rev_gr || 0, true)} CVM)${ins.secondWorstCvmTap ? ` &amp; ${escHtml(ins.secondWorstCvmTap.tap)} (${fmtPct(ins.secondWorstCvmTap.cvm.rev_gr, true)})` : ""}</div>
+        <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">Penurunan terdalam di <strong>${escHtml(ins.worstCvmSf?.name || "-")} (${fmtPct(ins.worstCvmSf?.cvm?.rev_gr || 0, true)} CVM)</strong> dan <strong>${escHtml(ins.worstVasSf?.name || "-")} (${fmtPct(ins.worstVasSf?.vas?.rev_gr || 0, true)} VAS)</strong>.</p>
+      </div>
+
+      <div class="exec-card p-4 space-y-2" style="border-left:4px solid var(--warning);">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-bold uppercase text-[var(--warning)]">Risiko Konsentrasi Key Account</span>
+          <button type="button" class="text-xs text-[var(--link)] font-semibold hover:underline cursor-pointer" onclick="state.cvmOutStatus='top'; switchTab('pjp')">Cek Outlet &rarr;</button>
+        </div>
+        <div class="text-sm font-bold">1 Outlet = ${fmtDec(ins.topOutVasShare, 1)}% VAS &amp; ${fmtDec(ins.topOutCvmShare, 1)}% CVM PJP</div>
+        <p class="text-xs text-[var(--muted-foreground)] leading-relaxed"><strong>${escHtml(ins.topOutlet?.name || "-")}</strong> (${escHtml(ins.topOutlet?.sf || "-")}) menyumbang <strong>${fmtRp(ins.topOutlet?.vr_n || 0)} VAS</strong> &amp; <strong>${fmtRp(ins.topOutlet?.cr_n || 0)} CVM</strong> (selisih VAS ${ins.topOutlet?.v_diff >= 0 ? "+" : ""}${cvmFmtCompact(ins.topOutlet?.v_diff || 0)}).</p>
+      </div>
+
+      <div class="exec-card p-4 space-y-2" style="border-left:4px solid var(--success);">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-bold uppercase text-[var(--success)]">Best Growth &amp; Peluang Churn</span>
+          <button type="button" class="text-xs text-[var(--link)] font-semibold hover:underline cursor-pointer" onclick="state.cvmOutStatus='churn'; switchTab('pjp')">Daftar Churn &rarr;</button>
+        </div>
+        <div class="text-sm font-bold">${escHtml(ins.bestVasTap?.tap || "-")} (${fmtPct(ins.bestVasTap?.vas?.rev_gr || 0, true)} VAS) &middot; ${escHtml(ins.bestCvmTap?.tap || "-")} (${fmtPct(ins.bestCvmTap?.cvm?.rev_gr || 0, true)} CVM)</div>
+        <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">Best SF: <strong>${escHtml(ins.bestVasSf?.name || "-")} (${fmtPct(ins.bestVasSf?.vas?.rev_gr || 0, true)} VAS)</strong>. Reaktivasi <strong>${fmt(ds.health?.vas?.churn || 0)} Churn VAS</strong> &amp; <strong>${fmt(ds.health?.cvm?.churn || 0)} Churn CVM</strong> (terbesar: ${escHtml(ins.topChurn?.name || "-")}).</p>
+      </div>
+    </section>
+  `;
+}
+
+function renderCvmSf() {
+  const ds = CVM_DATA;
+  if (!ds) return "";
+  let rows = ds.sfs.filter(s => state.cvmShowNonPjp ? true : s.tap !== "NON TAP");
+  if (state.tap !== "ALL") rows = rows.filter(s => s.tap === state.tap);
+  if (state.cvmSfSearch.trim()) {
+    const q = state.cvmSfSearch.trim().toLowerCase();
+    rows = rows.filter(s => s.name.toLowerCase().includes(q) || s.tap.toLowerCase().includes(q));
+  }
+  const sorters = {
+    vas_rev: (a, b) => b.vas.rev_n - a.vas.rev_n,
+    cvm_rev: (a, b) => b.cvm.rev_n - a.cvm.rev_n,
+    vas_gr:  (a, b) => b.vas.rev_gr - a.vas.rev_gr,
+    cvm_gr:  (a, b) => b.cvm.rev_gr - a.cvm.rev_gr,
+    vas_oa:  (a, b) => b.vas.oa_rat - a.vas.oa_rat,
+    core_rev:(a, b) => (b.core?.rev_n || 0) - (a.core?.rev_n || 0)
+  };
+  rows = [...rows].sort(sorters[state.cvmSfSort] || sorters.vas_rev);
+
+  const tot = rows.reduce((a, r) => {
+    a.pjp += r.pjp; a.v_rp += r.vas.rev_p; a.v_rn += r.vas.rev_n;
+    a.c_rp += r.cvm.rev_p; a.c_rn += r.cvm.rev_n;
+    a.k_rp += (r.core?.rev_p || 0); a.k_rn += (r.core?.rev_n || 0);
+    return a;
+  }, { pjp: 0, v_rp: 0, v_rn: 0, c_rp: 0, c_rn: 0, k_rp: 0, k_rn: 0 });
+  const vGr = tot.v_rp ? ((tot.v_rn - tot.v_rp) / tot.v_rp * 100) : 0;
+  const cGr = tot.c_rp ? ((tot.c_rn - tot.c_rp) / tot.c_rp * 100) : 0;
+  const kGr = tot.k_rp ? ((tot.k_rn - tot.k_rp) / tot.k_rp * 100) : 0;
+
+  return `
+    <section class="exec-card p-3.5 flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[200px]">
+        <input type="text" value="${escHtml(state.cvmSfSearch)}" placeholder="Cari nama SF..." oninput="state.cvmSfSearch=this.value;render()" class="flex-1 min-w-[180px] px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs text-[var(--foreground)] focus:outline-none"/>
+        <select onchange="state.cvmSfSort=this.value;render()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs text-[var(--foreground)]">
+          <option value="vas_rev" ${state.cvmSfSort==="vas_rev"?"selected":""}>Urut: Rev VAS Tertinggi</option>
+          <option value="cvm_rev" ${state.cvmSfSort==="cvm_rev"?"selected":""}>Urut: Rev CVM Tertinggi</option>
+          <option value="vas_gr" ${state.cvmSfSort==="vas_gr"?"selected":""}>Urut: Growth VAS %</option>
+          <option value="cvm_gr" ${state.cvmSfSort==="cvm_gr"?"selected":""}>Urut: Growth CVM %</option>
+          <option value="vas_oa" ${state.cvmSfSort==="vas_oa"?"selected":""}>Urut: OA VAS Ratio %</option>
+          <option value="core_rev" ${state.cvmSfSort==="core_rev"?"selected":""}>Urut: Rev CORE Tertinggi</option>
+        </select>
+      </div>
+      <label class="inline-flex items-center gap-1.5 text-xs text-[var(--muted-foreground)] cursor-pointer select-none">
+        <input type="checkbox" ${state.cvmShowNonPjp ? "checked" : ""} onchange="state.cvmShowNonPjp=this.checked;render()" class="accent-[var(--primary)]"/>
+        Sertakan Non-PJP
+      </label>
+    </section>
+
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="exec-card p-3"><div class="text-xs text-[var(--muted-foreground)]">SF Terfilter / PJP</div><div class="text-base font-bold tabular-nums mt-0.5">${rows.length} Baris &middot; ${fmt(tot.pjp)} Outlet</div></div>
+      <div class="exec-card p-3"><div class="text-xs text-[var(--muted-foreground)]">Total Rev VAS</div><div class="text-base font-bold tabular-nums mt-0.5 flex flex-wrap items-center gap-1.5">${fmtRp(tot.v_rn)} ${cvmGrBadge(vGr)}</div></div>
+      <div class="exec-card p-3"><div class="text-xs text-[var(--muted-foreground)]">Total Rev CVM</div><div class="text-base font-bold tabular-nums mt-0.5 flex flex-wrap items-center gap-1.5">${fmtRp(tot.c_rn)} ${cvmGrBadge(cGr)}</div></div>
+      <div class="exec-card p-3"><div class="text-xs text-[var(--muted-foreground)]">Total Rev CORE</div><div class="text-base font-bold tabular-nums mt-0.5 flex flex-wrap items-center gap-1.5">${fmtRp(tot.k_rn)} ${cvmGrBadge(kGr)}</div></div>
+    </section>
+
+    <section class="exec-card">
+      <div class="exec-table-wrap">
+        <table class="exec-table">
+          <thead>
+            <tr>
+              <th class="text-left">Nama SF</th>
+              <th class="text-left">TAP</th>
+              <th class="text-right">PJP</th>
+              <th class="text-right">OA VAS (%)</th>
+              <th class="text-right">OP VAS</th>
+              <th class="text-right">Rev VAS N</th>
+              <th class="text-right">GR VAS</th>
+              <th class="text-right">OA CVM (%)</th>
+              <th class="text-right">OP CVM</th>
+              <th class="text-right">Rev CVM N</th>
+              <th class="text-right">GR CVM</th>
+              <th class="text-right">Rev CORE N</th>
+              <th class="text-center">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map(s => {
+              let stHtml = '<span class="badge-neu px-2 py-0.5 rounded-full text-xs">Stabil</span>';
+              if (s.vas.rev_gr >= 5 && s.cvm.rev_gr >= 5) stHtml = '<span class="badge-ok px-2 py-0.5 rounded-full text-xs font-semibold">Star SF</span>';
+              else if (s.vas.rev_gr <= -10 || s.cvm.rev_gr <= -15) stHtml = '<span class="badge-err px-2 py-0.5 rounded-full text-xs font-semibold">Coaching</span>';
+              else if (s.cvm.rev_gr >= 10 || s.vas.rev_gr >= 10) stHtml = '<span class="badge-info px-2 py-0.5 rounded-full text-xs font-semibold">Tumbuh</span>';
+              return `
+                <tr class="cursor-pointer" onclick="state.cvmOutSearch='${escJs(s.name)}'; state.cvmOutPage=1; switchTab('pjp')">
+                  <td class="font-semibold text-[var(--foreground)] whitespace-nowrap">${escHtml(s.name)}</td>
+                  <td class="text-xs text-[var(--muted-foreground)] whitespace-nowrap">${escHtml(s.tap)}</td>
+                  <td class="text-right tabular-nums">${fmt(s.pjp)}</td>
+                  <td class="text-right tabular-nums">${fmt(s.vas.oa_n)} <span class="text-[var(--muted-foreground)]">(${Math.round(s.vas.oa_rat)}%)</span></td>
+                  <td class="text-right tabular-nums">${fmt(s.vas.op_n)}</td>
+                  <td class="text-right tabular-nums font-bold">${cvmFmtCompact(s.vas.rev_n)}</td>
+                  <td class="text-right">${cvmGrBadge(s.vas.rev_gr)}</td>
+                  <td class="text-right tabular-nums">${fmt(s.cvm.oa_n)} <span class="text-[var(--muted-foreground)]">(${Math.round(s.cvm.oa_rat)}%)</span></td>
+                  <td class="text-right tabular-nums">${fmt(s.cvm.op_n)}</td>
+                  <td class="text-right tabular-nums font-bold">${cvmFmtCompact(s.cvm.rev_n)}</td>
+                  <td class="text-right">${cvmGrBadge(s.cvm.rev_gr)}</td>
+                  <td class="text-right tabular-nums">${cvmFmtCompact(s.core?.rev_n || 0)}</td>
+                  <td class="text-center">${stHtml}</td>
+                </tr>`;
+            }).join("")}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  `;
+}
+
+function cvmFilterOutlets(ds) {
+  let list = [...(ds.outlets || [])];
+  if (state.tap !== "ALL") list = list.filter(o => o.tap === state.tap);
+  if (state.cvmOutHari !== "ALL") list = list.filter(o => o.hari === state.cvmOutHari);
+  if (state.cvmOutStatus === "churn") list = list.filter(o => o.v_st === "churn" || o.c_st === "churn");
+  else if (state.cvmOutStatus === "drop") list = list.filter(o => o.v_st === "drop_heavy" || o.c_st === "drop_heavy");
+  else if (state.cvmOutStatus === "grow") list = list.filter(o => o.v_st === "grow" || o.v_st === "new" || o.c_st === "grow" || o.c_st === "new");
+  else if (state.cvmOutStatus === "top") list = list.filter(o => o.vr_n >= 2000000);
+  if (state.cvmOutSearch.trim()) {
+    const q = state.cvmOutSearch.trim().toLowerCase();
+    list = list.filter(o =>
+      (o.name || "").toLowerCase().includes(q) ||
+      (o.id || "").includes(q) ||
+      (o.kec || "").toLowerCase().includes(q) ||
+      (o.sf || "").toLowerCase().includes(q)
+    );
+  }
+  if (state.cvmOutStatus === "churn") list.sort((a, b) => (b.vr_p + b.cr_p) - (a.vr_p + a.cr_p));
+  else if (state.cvmOutStatus === "drop") list.sort((a, b) => a.v_diff - b.v_diff);
+  else if (state.cvmOutStatus === "grow") list.sort((a, b) => b.v_diff - a.v_diff);
+  else list.sort((a, b) => b.vr_n - a.vr_n);
+  return list;
+}
+
+function cvmOutletActionLabel(o) {
+  if (o.v_st === "churn") return { text: "Reaktivasi Churn VAS", cls: "badge-err" };
+  if (o.c_st === "churn") return { text: "Push Ulang CVM", cls: "badge-warn" };
+  if (o.vr_n >= 20000000) return { text: "Jaga Key Account", cls: "badge-info" };
+  if (o.v_st === "drop_heavy" || o.c_st === "drop_heavy") return { text: "Audit Penurunan", cls: "badge-err" };
+  if (o.v_st === "zero" && o.c_st === "zero") return { text: "Aktivasi Perdana", cls: "badge-neu" };
+  return { text: "Scale Up / Jaga", cls: "badge-ok" };
+}
+
+function renderCvmOutlets() {
+  const ds = CVM_DATA;
+  if (!ds) return "";
+  const hm = ds.health?.[state.cvmHealthMode] || { new:0, grow:0, stable:0, drop_mild:0, drop_heavy:0, churn:0, zero:0 };
+  const totalPjp = Object.values(hm).reduce((a, b) => a + b, 0) || 1;
+  const segs = [
+    { label: "Baru Aktif", val: hm.new, col: "var(--chart-2)" },
+    { label: "Tumbuh (≥+5%)", val: hm.grow, col: "var(--success)" },
+    { label: "Stabil", val: hm.stable, col: "var(--chart-4)" },
+    { label: "Turun Ringan", val: hm.drop_mild, col: "var(--warning)" },
+    { label: "Turun Berat (>20%)", val: hm.drop_heavy, col: "var(--chart-5)" },
+    { label: "Churn (N=0)", val: hm.churn, col: "var(--error)" },
+    { label: "Zero", val: hm.zero, col: "var(--border)" }
+  ];
+
+  const kecRows = (ds.kecamatan || []).filter(k => state.tap === "ALL" || (k.tap || "").includes(state.tap)).slice(0, 12);
+  const filtered = cvmFilterOutlets(ds);
+  const pageSize = 50;
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  if (state.cvmOutPage > totalPages) state.cvmOutPage = totalPages;
+  const start = (state.cvmOutPage - 1) * pageSize;
+  const pageRows = filtered.slice(start, start + pageSize);
+
+  return `
+    <!-- Outlet Health Segmentation -->
+    <section class="exec-card p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-bold">Segmentasi Kesehatan Seluruh ${fmt(totalPjp)} Outlet PJP</h2>
+          <div class="text-xs text-[var(--muted-foreground)]">Dihitung penuh dari Sheet OUTLET TRACKING (MTD N vs N-1)</div>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button type="button" class="pill-btn px-2.5 py-1 rounded-md border text-xs font-medium cursor-pointer" data-active="${state.cvmHealthMode === "vas"}" onclick="state.cvmHealthMode='vas';render()">Kesehatan VAS</button>
+          <button type="button" class="pill-btn px-2.5 py-1 rounded-md border text-xs font-medium cursor-pointer" data-active="${state.cvmHealthMode === "cvm"}" onclick="state.cvmHealthMode='cvm';render()">Kesehatan CVM</button>
+        </div>
+      </div>
+      <div class="w-full h-5 rounded-lg overflow-hidden flex border border-[var(--border)]">
+        ${segs.map(s => `<div style="width:${(s.val / totalPjp * 100).toFixed(2)}%;background:${s.col}" title="${s.label}: ${fmt(s.val)} (${fmtDec(s.val / totalPjp * 100, 1)}%)"></div>`).join("")}
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+        ${segs.map(s => `
+          <div class="p-2 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+            <div class="flex items-center gap-1.5 text-xs text-[var(--muted-foreground)]">
+              <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:${s.col}"></span>
+              <span class="truncate">${s.label}</span>
+            </div>
+            <div class="text-sm font-bold tabular-nums mt-1">${fmt(s.val)} <span class="text-xs font-normal text-[var(--muted-foreground)]">(${fmtDec(s.val / totalPjp * 100, 1)}%)</span></div>
+          </div>`).join("")}
+      </div>
+    </section>
+
+    <!-- Top 12 Kecamatan -->
+    <section class="exec-card">
+      <div class="p-3.5 border-b border-[var(--border)]">
+        <h2 class="text-sm font-bold">Top 12 Kecamatan PJP (Revenue VAS, CVM &amp; CORE)</h2>
+      </div>
+      <div class="exec-table-wrap">
+        <table class="exec-table">
+          <thead>
+            <tr>
+              <th class="text-left">Kecamatan</th>
+              <th class="text-left">TAP</th>
+              <th class="text-right">PJP</th>
+              <th class="text-right">OA VAS</th>
+              <th class="text-right">Rev VAS N</th>
+              <th class="text-right">GR VAS</th>
+              <th class="text-right">OA CVM</th>
+              <th class="text-right">Rev CVM N</th>
+              <th class="text-right">GR CVM</th>
+              <th class="text-right">Rev CORE N</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${kecRows.map(k => `
+              <tr>
+                <td class="font-semibold">${escHtml(k.kec)}</td>
+                <td class="text-xs text-[var(--muted-foreground)]">${escHtml(k.tap)}</td>
+                <td class="text-right tabular-nums">${fmt(k.outlets)}</td>
+                <td class="text-right tabular-nums">${fmt(k.vas_oa)}</td>
+                <td class="text-right tabular-nums font-bold">${cvmFmtCompact(k.vas_n)}</td>
+                <td class="text-right">${cvmGrBadge(k.vas_gr)}</td>
+                <td class="text-right tabular-nums">${fmt(k.cvm_oa)}</td>
+                <td class="text-right tabular-nums font-bold">${cvmFmtCompact(k.cvm_n)}</td>
+                <td class="text-right">${cvmGrBadge(k.cvm_gr)}</td>
+                <td class="text-right tabular-nums">${cvmFmtCompact(k.core_n)}</td>
+              </tr>`).join("")}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Full Outlet PJP Table -->
+    <section class="exec-card">
+      <div class="p-4 border-b border-[var(--border)] space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold">Tracking Detail Outlet PJP (${fmt(filtered.length)} dari ${fmt(ds.outlets.length)} Outlet)</h2>
+            <div class="text-xs text-[var(--muted-foreground)]">Filter cepat berdasarkan Churn Alert, Penurunan Berat (&gt;20%), Pertumbuhan, atau Hari Kunjungan PJP</div>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            ${[["ALL","Semua"],["churn","Churn Alert"],["drop","Turun >20%"],["grow","Tumbuh / Baru"],["top","Top Rev (≥2 Jt)"]].map(([k, l]) =>
+              `<button type="button" class="pill-btn px-2.5 py-1 rounded-md border text-xs font-medium cursor-pointer" data-active="${state.cvmOutStatus === k}" onclick="state.cvmOutStatus='${k}';state.cvmOutPage=1;render()">${l}</button>`
+            ).join("")}
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <input type="text" value="${escHtml(state.cvmOutSearch)}" placeholder="Cari Nama Outlet, ID Digipos, Kecamatan, SF..." oninput="state.cvmOutSearch=this.value;state.cvmOutPage=1;render()" class="flex-1 min-w-[200px] px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs text-[var(--foreground)] focus:outline-none"/>
+          <select onchange="state.cvmOutHari=this.value;state.cvmOutPage=1;render()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs text-[var(--foreground)]">
+            <option value="ALL">Semua Hari PJP</option>
+            ${PJP_DAY_ORDER.map(h => `<option value="${h}" ${state.cvmOutHari === h ? "selected" : ""}>${h}</option>`).join("")}
+          </select>
+        </div>
+      </div>
+      <div class="exec-table-wrap">
+        <table class="exec-table">
+          <thead>
+            <tr>
+              <th class="text-left">Outlet &amp; ID Digipos</th>
+              <th class="text-left">TAP / SF / Hari</th>
+              <th class="text-right">VAS N-1 → N</th>
+              <th class="text-right">Selisih VAS</th>
+              <th class="text-right">CVM N-1 → N</th>
+              <th class="text-right">Selisih CVM</th>
+              <th class="text-right">CORE N</th>
+              <th class="text-center">Rekomendasi Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${pageRows.length === 0 ? `<tr><td colspan="8" class="text-center py-6 text-[var(--muted-foreground)]">Tidak ada outlet yang sesuai dengan filter.</td></tr>` :
+              pageRows.map(o => {
+                const act = cvmOutletActionLabel(o);
+                return `
+                  <tr>
+                    <td>
+                      <div class="font-bold text-[var(--foreground)]">${escHtml(o.name)}</div>
+                      <div class="text-xs text-[var(--muted-foreground)] font-mono">${escHtml(o.id)} &middot; ${escHtml(o.kec)}</div>
+                    </td>
+                    <td>
+                      <div class="text-xs font-semibold">${escHtml(o.tap)} &middot; <span class="text-[var(--muted-foreground)]">${escHtml(o.hari)}</span></div>
+                      <div class="text-xs text-[var(--muted-foreground)] truncate max-w-[190px]">${escHtml(o.sf)}</div>
+                    </td>
+                    <td class="text-right tabular-nums whitespace-nowrap">${cvmFmtCompact(o.vr_p)} → <strong>${cvmFmtCompact(o.vr_n)}</strong></td>
+                    <td class="text-right tabular-nums font-semibold ${o.v_diff >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${o.v_diff >= 0 ? "+" : ""}${cvmFmtCompact(o.v_diff)}</td>
+                    <td class="text-right tabular-nums whitespace-nowrap">${cvmFmtCompact(o.cr_p)} → <strong>${cvmFmtCompact(o.cr_n)}</strong></td>
+                    <td class="text-right tabular-nums font-semibold ${o.c_diff >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${o.c_diff >= 0 ? "+" : ""}${cvmFmtCompact(o.c_diff)}</td>
+                    <td class="text-right tabular-nums">${cvmFmtCompact(o.kr_n)}</td>
+                    <td class="text-center whitespace-nowrap"><span class="${act.cls} px-2 py-0.5 rounded-full text-xs font-semibold">${act.text}</span></td>
+                  </tr>`;
+              }).join("")}
+          </tbody>
+        </table>
+      </div>
+      <div class="px-4 py-3 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+        <span>Menampilkan ${filtered.length ? start + 1 : 0}–${Math.min(start + pageSize, filtered.length)} dari ${fmt(filtered.length)} outlet</span>
+        <div class="flex items-center gap-1.5">
+          <button type="button" ${state.cvmOutPage <= 1 ? "disabled" : ""} onclick="state.cvmOutPage=Math.max(1,state.cvmOutPage-1);render()" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)] disabled:opacity-40 cursor-pointer">Prev</button>
+          <span class="px-2 font-semibold text-[var(--foreground)]">Hal ${state.cvmOutPage} / ${totalPages}</span>
+          <button type="button" ${state.cvmOutPage >= totalPages ? "disabled" : ""} onclick="state.cvmOutPage=Math.min(${totalPages},state.cvmOutPage+1);render()" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)] disabled:opacity-40 cursor-pointer">Next</button>
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+function renderCvmDeckReport() {
+  const ds = CVM_DATA;
+  if (!ds) return "";
+  const agg = state.cvmScope === "pjp" ? ds.pjp : ds.all;
+  const tapRows = ds.taps.filter(t => t.tap !== "NON TAP");
+  const nonTap = ds.taps.find(t => t.tap === "NON TAP");
+  const shareCvm = agg.vas.rev_n > 0 ? (agg.cvm.rev_n / agg.vas.rev_n * 100) : 0;
+  const ins = cvmGetDynamicInsights(ds);
+  const segBtn = active =>
+    "px-2.5 py-1 rounded-md font-medium transition cursor-pointer " +
+    (active ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]");
+
+  return `
+    ${state.mfDeckFullscreen ? `
+      <div id="mf-deck-exit-bar" class="flex items-center justify-between gap-2 mb-3 px-4 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] shadow-sm">
+        <span class="text-xs font-semibold text-[var(--foreground)]">Mode Fullscreen Deck Screenshot — Tracking VAS &amp; CVM</span>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="downloadCvmDeckPng()" class="px-3 py-1 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">Download PNG HD</button>
+          <button type="button" onclick="setMfDeckFullscreen(false)" class="px-3 py-1 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--secondary)] cursor-pointer">Keluar Fullscreen (ESC)</button>
+        </div>
+      </div>
+    ` : ""}
+
+    <section id="cvm-deck-control-bar" class="exec-card px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="space-y-0.5 min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 class="text-sm font-bold text-[var(--foreground)]">Deck Screenshot — Ringkasan Eksekutif Tracking VAS &amp; CVM</h2>
+          <span class="text-xs px-2 py-0.5 rounded-full badge-info font-semibold">1-Screen</span>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)]">Siap capture WhatsApp / Presentasi &middot; Klik <strong>Download PNG HD</strong> atau <strong>Mode Fullscreen</strong>.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="inline-flex items-center rounded-lg border border-[var(--border)] bg-[var(--background)] p-0.5 text-xs">
+          <button type="button" onclick="state.cvmScope='pjp'; renderCvmScopeButtons(); render()" class="${segBtn(state.cvmScope === "pjp")}">PJP (${fmt(ds.pjp.pjp)})</button>
+          <button type="button" onclick="state.cvmScope='all'; renderCvmScopeButtons(); render()" class="${segBtn(state.cvmScope === "all")}">ALL (${fmt(ds.all.pjp)})</button>
+        </div>
+        <button type="button" onclick="setMfDeckFullscreen(true)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--primary)] text-[var(--primary)] bg-[var(--background)] hover:bg-[var(--accent)] transition cursor-pointer">Mode Fullscreen</button>
+        <button type="button" onclick="downloadCvmDeckPng()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer">Download PNG HD</button>
+        <button type="button" onclick="window.print()" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-85 transition cursor-pointer">PDF</button>
+      </div>
+    </section>
+
+    <section id="cvm-deck-canvas" class="exec-card overflow-hidden" style="border-top:3px solid var(--primary);">
+      <div class="px-4 sm:px-6 pt-4 pb-4 border-b border-[var(--border)]" style="background:color-mix(in srgb, var(--primary) 8%, var(--card));">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span class="px-2.5 py-0.5 rounded-full font-bold tracking-wide bg-[var(--primary)] text-[var(--primary-foreground)]">CLUSTER GARUT · TRACKING VAS &amp; CVM</span>
+              <span class="px-2.5 py-0.5 rounded-full font-semibold bg-[var(--card)] border border-[var(--border)]">${escHtml(ds.meta.period)}</span>
+              <span class="text-[var(--muted-foreground)] font-medium">Sync: ${escHtml(ds.meta.lastUpdated || "Snapshot BEKASI BARU")}</span>
+            </div>
+            <h2 class="text-lg sm:text-xl font-bold tracking-tight text-[var(--foreground)]">
+              Ringkasan Eksekutif VAS, CVM &amp; CORE — ${state.cvmScope === "pjp" ? `Cluster PJP (${fmt(ds.pjp.pjp)} Outlet)` : `Cluster ALL (${fmt(ds.all.pjp)} Outlet)`}
+            </h2>
+          </div>
+          <div class="text-right text-xs text-[var(--muted-foreground)]">
+            <div class="font-semibold text-[var(--foreground)]">${escHtml(ds.meta.sourceFile)}</div>
+            <div>Google Drive BEKASI BARU</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-4 sm:p-5 space-y-4">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="p-3 rounded-xl border border-[var(--border)] bg-[var(--background)]">
+            <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]"><span>VAS Revenue</span>${cvmGrBadge(agg.vas.rev_gr)}</div>
+            <div class="text-lg font-bold tabular-nums mt-1">${fmtRp(agg.vas.rev_n)}</div>
+            <div class="text-xs text-[var(--muted-foreground)] tabular-nums">N-1: ${fmtRp(agg.vas.rev_p)} &middot; ${fmt(agg.vas.trx_n)} trx</div>
+          </div>
+          <div class="p-3 rounded-xl border border-[var(--border)] bg-[var(--background)]">
+            <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]"><span>CVM Revenue</span>${cvmGrBadge(agg.cvm.rev_gr)}</div>
+            <div class="text-lg font-bold tabular-nums mt-1">${fmtRp(agg.cvm.rev_n)}</div>
+            <div class="text-xs text-[var(--muted-foreground)] tabular-nums">Share CVM: <strong>${fmtDec(shareCvm, 1)}%</strong> &middot; N-1: ${fmtRp(agg.cvm.rev_p)}</div>
+          </div>
+          <div class="p-3 rounded-xl border border-[var(--border)] bg-[var(--background)]">
+            <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]"><span>OA / OP VAS &amp; CVM</span>${cvmGrBadge(agg.vas.oa_gr)}</div>
+            <div class="text-lg font-bold tabular-nums mt-1">${fmt(agg.vas.oa_n)} <span class="text-xs font-normal text-[var(--muted-foreground)]">VAS</span> / ${fmt(agg.cvm.oa_n)} <span class="text-xs font-normal text-[var(--muted-foreground)]">CVM</span></div>
+            <div class="text-xs text-[var(--muted-foreground)] tabular-nums">OP: ${fmt(agg.vas.op_n)} VAS (${fmtDec(agg.vas.op_rat, 1)}%) &middot; ${fmt(agg.cvm.op_n)} CVM (${fmtDec(agg.cvm.op_rat, 1)}%)</div>
+          </div>
+          <div class="p-3 rounded-xl border border-[var(--border)] bg-[var(--background)]">
+            <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]"><span>CORE Revenue</span>${cvmGrBadge(agg.core?.rev_gr || 0)}</div>
+            <div class="text-lg font-bold tabular-nums mt-1">${fmtRp(agg.core?.rev_n || 0)}</div>
+            <div class="text-xs text-[var(--muted-foreground)] tabular-nums">OA: ${fmt(agg.core?.oa_n || 0)} (N-1: ${fmt(agg.core?.oa_p || 0)}) &middot; ${fmt(agg.core?.trx_n || 0)} trx</div>
+          </div>
+        </div>
+
+        <div class="exec-table-wrap rounded-xl border border-[var(--border)]">
+          <table class="exec-table">
+            <thead>
+              <tr>
+                <th class="text-left">TAP (SPV)</th>
+                <th class="text-right">PJP</th>
+                <th class="text-right">OA VAS</th>
+                <th class="text-right">OP VAS</th>
+                <th class="text-right">Rev VAS N</th>
+                <th class="text-right">GR VAS</th>
+                <th class="text-right">OA CVM</th>
+                <th class="text-right">OP CVM</th>
+                <th class="text-right">Rev CVM N</th>
+                <th class="text-right">GR CVM</th>
+                <th class="text-right">Rev CORE</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${tapRows.map(t => `
+                <tr>
+                  <td class="font-bold">${escHtml(t.tap)} <span class="font-normal text-[var(--muted-foreground)]">(${escHtml(t.name)})</span></td>
+                  <td class="text-right tabular-nums">${fmt(t.pjp)}</td>
+                  <td class="text-right tabular-nums">${fmt(t.vas.oa_n)} (${Math.round(t.vas.oa_rat)}%)</td>
+                  <td class="text-right tabular-nums">${fmt(t.vas.op_n)}</td>
+                  <td class="text-right tabular-nums font-bold">${cvmFmtCompact(t.vas.rev_n)}</td>
+                  <td class="text-right">${cvmGrBadge(t.vas.rev_gr)}</td>
+                  <td class="text-right tabular-nums">${fmt(t.cvm.oa_n)} (${Math.round(t.cvm.oa_rat)}%)</td>
+                  <td class="text-right tabular-nums">${fmt(t.cvm.op_n)}</td>
+                  <td class="text-right tabular-nums font-bold">${cvmFmtCompact(t.cvm.rev_n)}</td>
+                  <td class="text-right">${cvmGrBadge(t.cvm.rev_gr)}</td>
+                  <td class="text-right tabular-nums">${cvmFmtCompact(t.core?.rev_n || 0)}</td>
+                </tr>`).join("")}
+              <tr class="row-total">
+                <td>CLUSTER GARUT PJP</td>
+                <td class="text-right tabular-nums">${fmt(ds.pjp.pjp)}</td>
+                <td class="text-right tabular-nums">${fmt(ds.pjp.vas.oa_n)} (${fmtDec(ds.pjp.vas.oa_rat, 1)}%)</td>
+                <td class="text-right tabular-nums">${fmt(ds.pjp.vas.op_n)}</td>
+                <td class="text-right tabular-nums">${cvmFmtCompact(ds.pjp.vas.rev_n)}</td>
+                <td class="text-right">${cvmGrBadge(ds.pjp.vas.rev_gr)}</td>
+                <td class="text-right tabular-nums">${fmt(ds.pjp.cvm.oa_n)} (${fmtDec(ds.pjp.cvm.oa_rat, 1)}%)</td>
+                <td class="text-right tabular-nums">${fmt(ds.pjp.cvm.op_n)}</td>
+                <td class="text-right tabular-nums">${cvmFmtCompact(ds.pjp.cvm.rev_n)}</td>
+                <td class="text-right">${cvmGrBadge(ds.pjp.cvm.rev_gr)}</td>
+                <td class="text-right tabular-nums">${cvmFmtCompact(ds.pjp.core?.rev_n || 0)}</td>
+              </tr>
+              ${nonTap ? `
+                <tr>
+                  <td class="text-[var(--muted-foreground)] font-semibold">NON TAP (Non-PJP)</td>
+                  <td class="text-right tabular-nums text-[var(--muted-foreground)]">${fmt(nonTap.pjp)}</td>
+                  <td class="text-right tabular-nums">${fmt(nonTap.vas.oa_n)}</td>
+                  <td class="text-right tabular-nums">${fmt(nonTap.vas.op_n)}</td>
+                  <td class="text-right tabular-nums">${cvmFmtCompact(nonTap.vas.rev_n)}</td>
+                  <td class="text-right">${cvmGrBadge(nonTap.vas.rev_gr)}</td>
+                  <td class="text-right tabular-nums">${fmt(nonTap.cvm.oa_n)}</td>
+                  <td class="text-right tabular-nums">${fmt(nonTap.cvm.op_n)}</td>
+                  <td class="text-right tabular-nums">${cvmFmtCompact(nonTap.cvm.rev_n)}</td>
+                  <td class="text-right">${cvmGrBadge(nonTap.cvm.rev_gr)}</td>
+                  <td class="text-right tabular-nums">${cvmFmtCompact(nonTap.core?.rev_n || 0)}</td>
+                </tr>` : ""}
+              <tr class="row-total">
+                <td>CLUSTER GARUT ALL</td>
+                <td class="text-right tabular-nums">${fmt(ds.all.pjp)}</td>
+                <td class="text-right tabular-nums">${fmt(ds.all.vas.oa_n)}</td>
+                <td class="text-right tabular-nums">${fmt(ds.all.vas.op_n)}</td>
+                <td class="text-right tabular-nums">${cvmFmtCompact(ds.all.vas.rev_n)}</td>
+                <td class="text-right">${cvmGrBadge(ds.all.vas.rev_gr)}</td>
+                <td class="text-right tabular-nums">${fmt(ds.all.cvm.oa_n)}</td>
+                <td class="text-right tabular-nums">${fmt(ds.all.cvm.op_n)}</td>
+                <td class="text-right tabular-nums">${cvmFmtCompact(ds.all.cvm.rev_n)}</td>
+                <td class="text-right">${cvmGrBadge(ds.all.cvm.rev_gr)}</td>
+                <td class="text-right tabular-nums">${cvmFmtCompact(ds.all.core?.rev_n || 0)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div class="p-3 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-1">
+            <div class="text-xs font-bold text-[var(--success)]">TOP PERFORMER</div>
+            <div class="text-xs font-bold">TAP ${escHtml(ins.bestVasTap?.tap || "-")} (${fmtPct(ins.bestVasTap?.vas?.rev_gr || 0, true)} VAS) &middot; TAP ${escHtml(ins.bestCvmTap?.tap || "-")} (${fmtPct(ins.bestCvmTap?.cvm?.rev_gr || 0, true)} CVM)</div>
+            <div class="text-xs text-[var(--muted-foreground)]">Best SF: ${escHtml(ins.bestVasSf?.name || "-")} (${fmtPct(ins.bestVasSf?.vas?.rev_gr || 0, true)} VAS), ${escHtml(ins.bestCvmSf?.name || "-")} (${fmtPct(ins.bestCvmSf?.cvm?.rev_gr || 0, true)} CVM).</div>
+          </div>
+          <div class="p-3 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-1">
+            <div class="text-xs font-bold text-[var(--error)]">FOCUS RECOVERY</div>
+            <div class="text-xs font-bold">TAP ${escHtml(ins.worstCvmTap?.tap || "-")} (${fmtPct(ins.worstCvmTap?.vas?.rev_gr || 0, true)} VAS / ${fmtPct(ins.worstCvmTap?.cvm?.rev_gr || 0, true)} CVM)</div>
+            <div class="text-xs text-[var(--muted-foreground)]">Watchlist SF: ${escHtml(ins.worstCvmSf?.name || "-")} (${fmtPct(ins.worstCvmSf?.cvm?.rev_gr || 0, true)} CVM), ${escHtml(ins.worstVasSf?.name || "-")} (${fmtPct(ins.worstVasSf?.vas?.rev_gr || 0, true)} VAS).</div>
+          </div>
+          <div class="p-3 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-1">
+            <div class="text-xs font-bold text-[var(--warning)]">OUTLET ACTION PLAN</div>
+            <div class="text-xs font-bold">${fmt(ds.health?.vas?.churn || 0)} Churn VAS &middot; ${fmt(ds.health?.cvm?.churn || 0)} Churn CVM &middot; Key Account ${fmtDec(ins.topOutVasShare, 1)}%</div>
+            <div class="text-xs text-[var(--muted-foreground)]">Jaga ${escHtml(ins.topOutlet?.name || "-")} &amp; reaktivasi ${escHtml(ins.topChurn?.name || "-")} (${cvmFmtCompact(ins.topChurn?.v_diff || 0)}).</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+function downloadCvmDeckPng() {
+  const ds = CVM_DATA;
+  if (!ds) return;
+  const cs = getComputedStyle(document.documentElement);
+  const col = (v, fb) => (cs.getPropertyValue(v) || "").trim() || fb;
+  const bg = col("--background", "#f8fafc"), card = col("--card", "#ffffff"), border = col("--border", "#e2e8f0");
+  const fg = col("--foreground", "#0f172a"), muted = col("--muted-foreground", "#64748b"), primary = col("--primary", "#c8102e");
+  const success = col("--success", "#15803d"), err = col("--error", "#dc2626"), warn = col("--warning", "#d97706");
+
+  const canvas = document.createElement("canvas");
+  const W = 1600, H = 980;
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  const rRect = (x, y, w, h, r, fill, stroke) => {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+    if (fill) ctx.fill();
+    if (stroke) ctx.stroke();
+  };
+
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = card; ctx.strokeStyle = border; ctx.lineWidth = 2;
+  rRect(28, 28, W - 56, H - 56, 18, true, true);
+
+  ctx.fillStyle = primary; ctx.font = "bold 16px system-ui, sans-serif";
+  ctx.fillText("EXECUTIVE PERFORMANCE DECK · CLUSTER GARUT · TRACKING VAS & CVM", 56, 72);
+  ctx.fillStyle = fg; ctx.font = "bold 28px system-ui, sans-serif";
+  ctx.fillText(`Tracking VAS, CVM & CORE — ${ds.meta.period}`, 56, 108);
+  ctx.fillStyle = primary; ctx.fillRect(56, 124, W - 112, 3);
+
+  const agg = state.cvmScope === "pjp" ? ds.pjp : ds.all;
+  const shareCvm = agg.vas.rev_n > 0 ? fmtDec(agg.cvm.rev_n / agg.vas.rev_n * 100, 1) : "0,0";
+  const kpis = [
+    ["VAS Revenue (MTD)", fmtRp(agg.vas.rev_n), `N-1: ${fmtRp(agg.vas.rev_p)} | ${fmtPct(agg.vas.rev_gr, true)}`, agg.vas.rev_gr >= 0 ? success : err],
+    ["CVM Revenue (MTD)", fmtRp(agg.cvm.rev_n), `Share: ${shareCvm}% | ${fmtPct(agg.cvm.rev_gr, true)}`, agg.cvm.rev_gr >= 0 ? success : err],
+    ["Penetrasi OA / OP", `${fmt(agg.vas.oa_n)} VAS / ${fmt(agg.cvm.oa_n)} CVM`, `OP: ${fmt(agg.vas.op_n)} VAS | ${fmt(agg.cvm.op_n)} CVM`, primary],
+    ["CORE Revenue (MTD)", fmtRp(agg.core?.rev_n || 0), `OA: ${fmt(agg.core?.oa_n || 0)} | ${fmtPct(agg.core?.rev_gr || 0, true)}`, success]
+  ];
+  kpis.forEach((k, i) => {
+    const x = 56 + i * 376, y = 148, bw = 358, bh = 108;
+    ctx.fillStyle = bg; ctx.strokeStyle = border; ctx.lineWidth = 1.5;
+    rRect(x, y, bw, bh, 12, true, true);
+    ctx.fillStyle = muted; ctx.font = "bold 15px system-ui, sans-serif"; ctx.fillText(k[0], x + 18, y + 30);
+    ctx.fillStyle = fg; ctx.font = "bold 26px system-ui, sans-serif"; ctx.fillText(k[1], x + 18, y + 66);
+    ctx.fillStyle = k[3]; ctx.font = "bold 14px system-ui, sans-serif"; ctx.fillText(k[2], x + 18, y + 92);
+  });
+
+  const ty = 282, rowH = 48;
+  const cols = [56, 330, 420, 520, 620, 750, 865, 965, 1065, 1195, 1310];
+  const headers = ["TAP / CLUSTER","PJP","OA VAS","OP VAS","Rev VAS N","GR VAS","OA CVM","OP CVM","Rev CVM N","GR CVM","Rev CORE"];
+  ctx.fillStyle = bg; ctx.fillRect(56, ty, W - 112, 42);
+  ctx.fillStyle = muted; ctx.font = "bold 14px system-ui, sans-serif";
+  headers.forEach((h, i) => ctx.fillText(h, cols[i] + (i === 0 ? 10 : 0), ty + 27));
+
+  const nonTap = ds.taps.find(t => t.tap === "NON TAP");
+  const rows = [...ds.taps.filter(t => t.tap !== "NON TAP"), ds.pjp, ...(nonTap ? [nonTap] : []), ds.all];
+  rows.forEach((r, idx) => {
+    const y = ty + 42 + idx * rowH;
+    const isTot = String(r.name || "").startsWith("CLUSTER");
+    if (isTot) { ctx.fillStyle = bg; ctx.fillRect(56, y, W - 112, rowH); }
+    ctx.strokeStyle = border; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(56, y + rowH); ctx.lineTo(W - 56, y + rowH); ctx.stroke();
+
+    ctx.font = (isTot ? "bold " : "") + "15px system-ui, sans-serif";
+    ctx.fillStyle = fg;
+    ctx.fillText(isTot ? r.name : `${r.tap} (${r.name})`, cols[0] + 10, y + 30);
+    ctx.fillText(fmt(r.pjp), cols[1], y + 30);
+    ctx.fillText(`${fmt(r.vas.oa_n)} (${Math.round(r.vas.oa_rat)}%)`, cols[2], y + 30);
+    ctx.fillText(fmt(r.vas.op_n), cols[3], y + 30);
+    ctx.fillText(cvmFmtCompact(r.vas.rev_n), cols[4], y + 30);
+    ctx.fillStyle = r.vas.rev_gr >= 0 ? success : err;
+    ctx.fillText(fmtPct(r.vas.rev_gr, true), cols[5], y + 30);
+    ctx.fillStyle = fg;
+    ctx.fillText(`${fmt(r.cvm.oa_n)} (${Math.round(r.cvm.oa_rat)}%)`, cols[6], y + 30);
+    ctx.fillText(fmt(r.cvm.op_n), cols[7], y + 30);
+    ctx.fillText(cvmFmtCompact(r.cvm.rev_n), cols[8], y + 30);
+    ctx.fillStyle = r.cvm.rev_gr >= 0 ? success : err;
+    ctx.fillText(fmtPct(r.cvm.rev_gr, true), cols[9], y + 30);
+    ctx.fillStyle = fg;
+    ctx.fillText(cvmFmtCompact(r.core?.rev_n || 0), cols[10], y + 30);
+  });
+
+  const ins = cvmGetDynamicInsights(ds);
+  const hy = 740;
+  const boxes = [
+    ["TOP PERFORMER", `${ins.bestVasTap?.tap || "-"} (${fmtPct(ins.bestVasTap?.vas?.rev_gr || 0, true)} VAS) & ${ins.bestCvmTap?.tap || "-"} (${fmtPct(ins.bestCvmTap?.cvm?.rev_gr || 0, true)} CVM)`, `Best SF: ${ins.bestVasSf?.name || "-"} (${fmtPct(ins.bestVasSf?.vas?.rev_gr || 0, true)} VAS)`, success],
+    ["FOCUS RECOVERY", `${ins.worstCvmTap?.tap || "-"} (${fmtPct(ins.worstCvmTap?.vas?.rev_gr || 0, true)} VAS / ${fmtPct(ins.worstCvmTap?.cvm?.rev_gr || 0, true)} CVM)`, `Watchlist: ${ins.worstCvmSf?.name || "-"} (${fmtPct(ins.worstCvmSf?.cvm?.rev_gr || 0, true)} CVM)`, err],
+    ["OUTLET ACTION PLAN", `${fmt(ds.health?.vas?.churn || 0)} Churn VAS · ${fmt(ds.health?.cvm?.churn || 0)} Churn CVM · KA ${fmtDec(ins.topOutVasShare, 1)}%`, `Jaga ${ins.topOutlet?.name || "-"} & reaktivasi ${ins.topChurn?.name || "-"}`, warn]
+  ];
+  boxes.forEach((b, i) => {
+    const x = 56 + i * 502, bw = 484, bh = 160;
+    ctx.fillStyle = bg; ctx.strokeStyle = border; ctx.lineWidth = 1.5;
+    rRect(x, hy, bw, bh, 12, true, true);
+    ctx.fillStyle = b[3]; ctx.font = "bold 15px system-ui, sans-serif"; ctx.fillText(b[0], x + 20, hy + 36);
+    ctx.fillStyle = fg; ctx.font = "bold 17px system-ui, sans-serif"; ctx.fillText(b[1], x + 20, hy + 72);
+    ctx.fillStyle = muted; ctx.font = "14px system-ui, sans-serif"; ctx.fillText(b[2], x + 20, hy + 108);
+  });
+
+  const a = document.createElement("a");
+  a.download = `Deck_Report_Tracking_VAS_CVM_${String(ds.meta.period).replace(/[^a-zA-Z0-9]+/g, "_")}.png`;
+  a.href = canvas.toDataURL("image/png");
+  a.click();
+  toast("Deck Report Tracking VAS & CVM PNG HD berhasil diunduh!");
+}
+
+function exportCvmActionCSV() {
+  if (!CVM_DATA) return;
+  const rows = cvmFilterOutlets(CVM_DATA);
+  const header = ["ID Digipos","Nama Outlet","Kecamatan","Hari PJP","SF","TAP","VAS Rev N-1","VAS Rev N","Selisih VAS","CVM Rev N-1","CVM Rev N","Selisih CVM","CORE Rev N","Rekomendasi Aksi"];
+  const escCsv = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const lines = [header.join(",")].concat(rows.map(o => [
+    o.id, o.name, o.kec, o.hari, o.sf, o.tap, o.vr_p, o.vr_n, o.v_diff, o.cr_p, o.cr_n, o.c_diff, o.kr_n, cvmOutletActionLabel(o).text
+  ].map(escCsv).join(",")));
+  const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `Tracking_VAS_CVM_Outlets_${getTodayStr()}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  toast(`${fmt(rows.length)} outlet Tracking VAS & CVM berhasil diexport ke CSV!`);
+}
+
+/* ============================================================================
+   MAIN RENDER LOOP (QUAD-MODE: SA, PV, MANAGEMENT FEE & TRACKING VAS/CVM)
    ============================================================================ */
 function render() {
   window.__chartTips = [];
   const gf = document.getElementById("global-filters");
   if (gf) gf.style.display = (state.tab === "deck") ? "none" : "";
   const main = document.getElementById("main-view");
+  if (state.mode === "CVM") {
+    if (!CVM_DATA) { main.innerHTML = ""; return; }
+    if (state.tab === "overview") main.innerHTML = renderCvmOverview();
+    else if (state.tab === "sf") main.innerHTML = renderCvmSf();
+    else if (state.tab === "pjp") main.innerHTML = renderCvmOutlets();
+    else if (state.tab === "deck") main.innerHTML = renderCvmDeckReport();
+    else main.innerHTML = renderCvmOverview();
+    return;
+  }
   if (state.mode === "MF") {
     if (!MF_DATA) { main.innerHTML = ""; return; }
     if (state.tab === "overview") main.innerHTML = renderMfOverview();

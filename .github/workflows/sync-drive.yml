@@ -1,4 +1,4 @@
-name: Auto-Sync Google Drive (SA, PV & Manfee)
+name: Auto-Sync Google Drive (SA, PV, Manfee & CVM)
 
 on:
   schedule:
@@ -36,12 +36,13 @@ jobs:
       - name: Install SheetJS (xlsx)
         run: npm install --no-save xlsx@0.18.5
 
-      - name: Sync SA, PV & Management Fee dari Google Drive BEKASI BARU
+      - name: Sync SA, PV, Management Fee & Tracking CVM dari Google Drive BEKASI BARU
         env:
           DRIVE_FOLDER_ID: "1nE9FB3VIGKuNMwGh5D0QVKHfMbEejxqS"
           SA_FILE_ID: ${{ vars.SA_FILE_ID }}
           PV_FILE_ID: ${{ vars.PV_FILE_ID }}
           MF_FILE_ID: ${{ vars.MF_FILE_ID }}
+          CVM_FILE_ID: ${{ vars.CVM_FILE_ID }}
           GDRIVE_SERVICE_ACCOUNT_JSON: ${{ secrets.GDRIVE_SERVICE_ACCOUNT_JSON }}
           GOOGLE_DRIVE_API_KEY: ${{ secrets.GOOGLE_DRIVE_API_KEY }}
           DRIVE_APPS_SCRIPT_URL: ${{ secrets.DRIVE_APPS_SCRIPT_URL }}
@@ -57,5 +58,5 @@ jobs:
             exit 0
           fi
           TS=$(TZ="Asia/Jakarta" date "+%Y-%m-%d %H:%M WIB")
-          git commit -m "chore(sync): auto-update SA/PV/MF dari Drive ($TS)"
+          git commit -m "chore(sync): auto-update SA/PV/MF/CVM dari Drive ($TS)"
           git push origin HEAD:feat/pv-structure-daily-sync

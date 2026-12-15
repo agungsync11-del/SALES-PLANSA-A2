@@ -1,17 +1,18 @@
 /**
- * Google Apps Script v5 — Multi-File Auto-Sync Bridge (SA, PV & Management Fee)
+ * Google Apps Script v6 — Multi-File Auto-Sync Bridge (SA, PV, Management Fee & Tracking CVM)
  * Folder Google Drive: "BEKASI BARU"
  * Folder ID: 1nE9FB3VIGKuNMwGh5D0QVKHfMbEejxqS
  *
- * Fitur v5:
- * - Mendukung 3 kategori file sekaligus di folder yang sama:
- *   1) SA : "SALES PLAN SA V2.xlsx" (?category=SA)
- *   2) PV : "Sales Plan PV Garut.xlsx" (?category=PV)
- *   3) MF : "Report ST & manfee Desember" (?category=MF)
+ * Fitur v6:
+ * - Mendukung 4 kategori file sekaligus di folder yang sama:
+ *   1) SA  : "SALES PLAN SA V2.xlsx" (?category=SA)
+ *   2) PV  : "Sales Plan PV Garut.xlsx" (?category=PV)
+ *   3) MF  : "Report ST & manfee Desember" (?category=MF)
+ *   4) CVM : "TRACKING CVM DESEMBER.xlsx" (?category=CVM)
  * - Normalisasi nama file (mengabaikan perbedaan huruf besar/kecil, "&", "_", "-", spasi ganda)
- *   sehingga "Report ST & manfee Desember", "REPORT_ST_&_MANFEE_DESEMBER.xlsx",
- *   maupun versi Google Sheets otomatis dikenali & diprioritaskan.
- * - Mengembalikan katalog file terbaru SA, PV & MF sekaligus (`catalog.SA`, `catalog.PV`, `catalog.MF`)
+ *   sehingga "Report ST & manfee Desember", "Tracking CVM", maupun versi Google Sheets
+ *   otomatis dikenali & diprioritaskan.
+ * - Mengembalikan katalog file terbaru SA, PV, MF & CVM sekaligus (`catalog.SA`, `catalog.PV`, `catalog.MF`, `catalog.CVM`)
  * - Scan folder utama + subfolder (hingga 3 tingkat)
  * - Memilih file paling baru berdasarkan Math.max(dateCreated, lastUpdated)
  * - Mendukung file .xlsx, .xls, maupun Google Sheets (otomatis export ke .xlsx)
@@ -26,7 +27,7 @@
 
 const FOLDER_ID = "1nE9FB3VIGKuNMwGh5D0QVKHfMbEejxqS";
 const SECRET_TOKEN = "";
-const SCRIPT_VERSION = 5;
+const SCRIPT_VERSION = 6;
 
 function normName(s) {
   return String(s || "")
@@ -40,7 +41,13 @@ function normName(s) {
 function detectCategory(fileName) {
   const up = String(fileName || "").toUpperCase();
   const norm = normName(fileName);
-  // Cek Management Fee (MF) lebih dulu agar "Report ST & manfee Desember" tidak salah masuk SA/PV
+  // Cek Tracking CVM lebih dulu
+  const isCVM =
+    norm.indexOf("TRACKING CVM") >= 0 ||
+    /(^|[\s_\-\.\(\[])CVM([\s_\-\.\)\]]|$)/.test(up);
+  if (isCVM) return "CVM";
+
+  // Cek Management Fee (MF) sebelum SA/PV
   const isMF =
     norm.indexOf("MANFEE") >= 0 ||
     norm.indexOf("MANAGEMENT FEE") >= 0 ||
@@ -138,6 +145,15 @@ function pickTargetFile(found, category, match, fileId) {
     }
   }
 
+  // Prioritas 2 khusus CVM: utamakan file yang mengandung "TRACKING CVM"
+  if (cat === "CVM") {
+    for (let i = 0; i < found.length; i++) {
+      if (found[i].category === "CVM" && found[i].norm.indexOf("TRACKING CVM") >= 0) {
+        return found[i];
+      }
+    }
+  }
+
   // Prioritas 2 khusus MF: utamakan file yang mengandung "REPORT ST" + "MANFEE"
   if (cat === "MF") {
     for (let i = 0; i < found.length; i++) {
@@ -151,7 +167,7 @@ function pickTargetFile(found, category, match, fileId) {
     }
   }
 
-  // Prioritas 3: cocok kategori (SA, PV, atau MF) paling baru
+  // Prioritas 3: cocok kategori (SA, PV, MF, atau CVM) paling baru
   if (cat) {
     for (let i = 0; i < found.length; i++) {
       if (found[i].category === cat) return found[i];
@@ -200,10 +216,12 @@ function doGet(e) {
     const latestSA = pickTargetFile(found, "SA", "", "");
     const latestPV = pickTargetFile(found, "PV", "", "");
     const latestMF = pickTargetFile(found, "MF", "Report ST & manfee Desember", "");
+    const latestCVM = pickTargetFile(found, "CVM", "Tracking CVM", "");
     const catalog = {
       SA: toMeta(latestSA),
       PV: toMeta(latestPV),
-      MF: toMeta(latestMF)
+      MF: toMeta(latestMF),
+      CVM: toMeta(latestCVM)
     };
 
     const fileList = found.slice(0, 20).map(function (x) {
@@ -335,10 +353,12 @@ function dailyHealthCheck() {
   const sa = pickTargetFile(found, "SA", "", "");
   const pv = pickTargetFile(found, "PV", "", "");
   const mf = pickTargetFile(found, "MF", "Report ST & manfee Desember", "");
+  const cvm = pickTargetFile(found, "CVM", "Tracking CVM", "");
   Logger.log(
     "Daily Check " + rootFolder.getName() +
     " | SA=" + (sa ? sa.name : "-") +
     " | PV=" + (pv ? pv.name : "-") +
-    " | MF=" + (mf ? mf.name : "-")
+    " | MF=" + (mf ? mf.name : "-") +
+    " | CVM=" + (cvm ? cvm.name : "-")
   );
 }

@@ -27,7 +27,8 @@ const FOLDER_ID = (process.env.DRIVE_FOLDER_ID || "1nE9FB3VIGKuNMwGh5D0QVKHfMbEe
 const EXPLICIT_IDS = {
   SA: (process.env.SA_FILE_ID || "").trim(),
   PV: (process.env.PV_FILE_ID || "1CoSnVBlkmBXfiGd0BJjuE4A-L_oIoGEV").trim(),
-  MF: (process.env.MF_FILE_ID || "").trim()
+  MF: (process.env.MF_FILE_ID || "").trim(),
+  CVM: (process.env.CVM_FILE_ID || "1d_gBU5OT1g3eLu-U-cE87UY2O_rsLfra").trim()
 };
 
 /* ============================================================================
@@ -45,6 +46,7 @@ function normName(s) {
 function classifyFile(name) {
   const up = String(name || "").toUpperCase();
   const norm = normName(name);
+  if (norm.includes("TRACKING CVM") || /(^|[\s_\-\.\(\[])CVM([\s_\-\.\)\]]|$)/.test(up)) return "CVM";
   if (norm.includes("MANFEE") || norm.includes("MANAGEMENT FEE") || norm.includes("REPORT ST")) return "MF";
   if (/(^|[\s_\-\.\(\[])PV([\s_\-\.\)\]]|$)/.test(up) || norm.includes("SALES PLAN PV")) return "PV";
   if (/(^|[\s_\-\.\(\[])SA([\s_\-\.\)\]]|$)/.test(up) || norm.includes("SALES PLAN SA")) return "SA";
@@ -359,6 +361,10 @@ async function downloadPublicFile(fileId, fileName, preferSheet = false) {
 function pickBestForCategory(items, cat) {
   const matches = items.filter(x => x.category === cat);
   if (!matches.length) return null;
+  if (cat === "CVM") {
+    const exact = matches.find(x => normName(x.name).includes("TRACKING CVM"));
+    if (exact) return exact;
+  }
   if (cat === "MF") {
     const exact = matches.find(x => normName(x.name).includes("REPORT ST") && normName(x.name).includes("MANFEE") && normName(x.name).includes("DESEMBER"));
     if (exact) return exact;
@@ -391,11 +397,13 @@ async function main() {
 
   const results = {};
   const errors = [];
+  const ALL_CATS = ["SA", "PV", "MF", "CVM"];
 
   if (localMode) {
     const localFiles = [
       { mode: "SA", path: "/home/antigravity/SALES_PLAN_SA_V2.xlsx" },
-      { mode: "MF", path: "/home/antigravity/REPORT_ST_&_MANFEE_DESEMBER_-_Copy.xlsx" }
+      { mode: "MF", path: "/home/antigravity/REPORT_ST_&_MANFEE_DESEMBER_-_Copy.xlsx" },
+      { mode: "CVM", path: "/home/antigravity/upload/8e874e2c-8aa8-4eff-95d1-b65e4e32397d/TRACKING_CVM_DESEMBER.xlsx" }
     ];
     for (const lf of localFiles) {
       if (!fs.existsSync(lf.path)) continue;
@@ -414,7 +422,7 @@ async function main() {
       const items = await listFolderViaApi(FOLDER_ID, auth);
       console.log(`Ditemukan ${items.length} file spreadsheet:`, items.map(x => `${x.category || "?"}:${x.name}`));
 
-      for (const cat of ["SA", "PV", "MF"]) {
+      for (const cat of ALL_CATS) {
         try {
           const item = (EXPLICIT_IDS[cat] && items.find(x => x.id === EXPLICIT_IDS[cat])) || pickBestForCategory(items, cat);
           if (!item) { console.warn(`[SKIP] Kategori ${cat} belum ditemukan di folder.`); continue; }
@@ -429,10 +437,11 @@ async function main() {
       }
     } else if (gasUrl) {
       console.log("Syncing via DRIVE_APPS_SCRIPT_URL secret...");
-      for (const cat of ["SA", "PV", "MF"]) {
+      for (const cat of ALL_CATS) {
         try {
           const u = new URL(gasUrl);
           u.searchParams.set("category", cat);
+          if (cat === "CVM") u.searchParams.set("match", "Tracking CVM");
           u.searchParams.set("_t", String(Date.now()));
           const resp = await fetch(u.toString(), { redirect: "follow" });
           const data = await resp.json();
@@ -457,7 +466,7 @@ async function main() {
         errors.push(`FolderScan: ${e.message}`);
       }
 
-      for (const cat of ["SA", "PV", "MF"]) {
+      for (const cat of ALL_CATS) {
         try {
           const scanned = pickBestForCategory(items, cat);
           const fileId = scanned?.id || EXPLICIT_IDS[cat];
@@ -488,7 +497,7 @@ async function main() {
   };
 
   let writtenCount = 0;
-  for (const cat of ["SA", "PV", "MF"]) {
+  for (const cat of ALL_CATS) {
     const res = results[cat];
     if (!res || !res.parsed) continue;
     const jsonStr = JSON.stringify(res.parsed);
@@ -497,7 +506,9 @@ async function main() {
     fs.writeFileSync(outPath, jsonStr, "utf8");
     const countInfo = cat === "MF"
       ? `${res.parsed.outlets?.length || 0} outlets, ${res.parsed.sfs?.length || 0} SFs`
-      : `${res.parsed.pjpOutlets?.length || 0} outlets, ${res.parsed.sfList?.length || 0} SFs`;
+      : cat === "CVM"
+        ? `${res.parsed.outlets?.length || 0} PJP outlets, ${res.parsed.sfs?.length || 0} SFs`
+        : `${res.parsed.pjpOutlets?.length || 0} outlets, ${res.parsed.sfList?.length || 0} SFs`;
     console.log(`[OK ${cat}] Wrote data/${cat.toLowerCase()}.json (${(jsonStr.length / 1024).toFixed(1)} KB | ${countInfo})`);
     manifest.datasets[cat] = {
       file: `data/${cat.toLowerCase()}.json`,
