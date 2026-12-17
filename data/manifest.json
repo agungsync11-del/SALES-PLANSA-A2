@@ -2,18 +2,18 @@
   "schemaVersion": 1,
   "source": "github-actions",
   "folderId": "1nE9FB3VIGKuNMwGh5D0QVKHfMbEejxqS",
-  "syncedAt": "2026-12-17T03:37:33.496Z",
-  "syncedAtWib": "17 Des 2026, 10.37 WIB",
+  "syncedAt": "2026-12-17T04:41:53.684Z",
+  "syncedAtWib": "17 Des 2026, 11.41 WIB",
   "datasets": {
     "SA": {
       "file": "data/sa.json",
       "fileName": "SALES PLAN SA V2.xlsx",
       "fileId": "1WOKQEAescnKEW7pNzUNxWIIHWQTQr7Hx",
       "period": "Des (MTD Hari 1–16)",
-      "modifiedTime": "2026-12-17T03:37:33.496Z",
-      "syncedAt": "2026-12-17T03:37:33.496Z",
-      "syncedAtWib": "17 Des 2026, 10.37 WIB",
-      "hash": "55a898a0f06e",
+      "modifiedTime": "2026-12-17T04:41:53.684Z",
+      "syncedAt": "2026-12-17T04:41:53.684Z",
+      "syncedAtWib": "17 Des 2026, 11.41 WIB",
+      "hash": "defda092601c",
       "bytes": 343158
     },
     "PV": {
@@ -21,10 +21,10 @@
       "fileName": "SALES PLAN PV GARUT.xlsx",
       "fileId": "1CoSnVBlkmBXfiGd0BJjuE4A-L_oIoGEV",
       "period": "Des 2026 (MTD Hari 1–16 · W3)",
-      "modifiedTime": "2026-12-17T03:37:33.496Z",
-      "syncedAt": "2026-12-17T03:37:33.496Z",
-      "syncedAtWib": "17 Des 2026, 10.37 WIB",
-      "hash": "49bf7773f075",
+      "modifiedTime": "2026-12-17T04:41:53.684Z",
+      "syncedAt": "2026-12-17T04:41:53.684Z",
+      "syncedAtWib": "17 Des 2026, 11.41 WIB",
+      "hash": "8c71116ea3c3",
       "bytes": 870121
     },
     "MF": {
@@ -32,10 +32,10 @@
       "fileName": "REPORT ST & MANFEE DESEMBER.xlsx",
       "fileId": "1mGf9ayNfsK7DIWQx_oXDY6c0J3MGCmSv",
       "period": "Update 15 Desember 2026",
-      "modifiedTime": "2026-12-17T03:37:33.496Z",
-      "syncedAt": "2026-12-17T03:37:33.496Z",
-      "syncedAtWib": "17 Des 2026, 10.37 WIB",
-      "hash": "d766819962a8",
+      "modifiedTime": "2026-12-17T04:41:53.684Z",
+      "syncedAt": "2026-12-17T04:41:53.684Z",
+      "syncedAtWib": "17 Des 2026, 11.41 WIB",
+      "hash": "209ef6f7363c",
       "bytes": 142367
     },
     "CVM": {
@@ -43,10 +43,10 @@
       "fileName": "TRACKING CVM DESEMBER.xlsx",
       "fileId": "1d_gBU5OT1g3eLu-U-cE87UY2O_rsLfra",
       "period": "Des 2026 (MTD Hari 1–14 vs N-1)",
-      "modifiedTime": "2026-12-17T03:37:33.496Z",
-      "syncedAt": "2026-12-17T03:37:33.496Z",
-      "syncedAtWib": "17 Des 2026, 10.37 WIB",
-      "hash": "b6b30c2f6646",
+      "modifiedTime": "2026-12-17T04:41:53.684Z",
+      "syncedAt": "2026-12-17T04:41:53.684Z",
+      "syncedAtWib": "17 Des 2026, 11.41 WIB",
+      "hash": "f08c282056f9",
       "bytes": 409306
     }
   }
