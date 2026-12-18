@@ -11489,11 +11489,10 @@ function cvmShowDayTip(idx) {
   });
   const isVas = state.cvmTrendMetric === "vas";
   const vN = isVas ? r.vn : r.cn, vP = isVas ? r.vp : r.cp;
-  const tN = isVas ? r.vtn : r.ctn, tP = isVas ? r.vtp : r.ctp;
   const gr = vP > 0 ? ((vN - vP) / vP * 100) : 0;
   const el = document.getElementById("cvm-day-tip");
   if (el) {
-    el.innerHTML = `<span class="font-bold">Hari ke-${r.d} (${isVas ? "VAS" : "CVM"}):</span> N <span class="font-bold tabular-nums">${fmtRp(vN)}</span> (${fmt(tN)} trx) vs N-1 <span class="tabular-nums">${fmtRp(vP)}</span> (${fmt(tP)} trx) &middot; ${cvmGrBadge(gr)}`;
+    el.innerHTML = `<span class="font-bold">Hari ke-${r.d} (${isVas ? "VAS" : "CVM"}):</span> N <span class="font-bold tabular-nums">${fmtRp(vN)}</span> vs N-1 <span class="tabular-nums">${fmtRp(vP)}</span> &middot; ${cvmGrBadge(gr)}`;
   }
 }
 
@@ -11505,7 +11504,7 @@ function cvmHideDayTip() {
     if (g) g.setAttribute("opacity", "0");
   });
   const el = document.getElementById("cvm-day-tip");
-  if (el) el.innerHTML = `<span class="text-[var(--muted-foreground)]">Arahkan kursor ke titik hari pada grafik garis untuk melihat detail Revenue &amp; Transaksi harian (N vs N-1).</span>`;
+  if (el) el.innerHTML = `<span class="text-[var(--muted-foreground)]">Arahkan kursor ke titik hari pada grafik garis untuk melihat detail Revenue harian (N vs N-1).</span>`;
 }
 
 function cvmGrTxt(n) {
@@ -11531,25 +11530,27 @@ function renderCvmOverview() {
   const agg = selectedTapObj || (state.cvmScope === "pjp" ? ds.pjp : ds.all);
   const cvmShare = agg.vas.rev_n > 0 ? (agg.cvm.rev_n / agg.vas.rev_n * 100) : 0;
   const dailyRows = state.cvmScope === "pjp" ? ds.daily_pjp : ds.daily_all;
-  const cats = state.cvmScope === "pjp" ? ds.cats_pjp : ds.cats_all;
+  const cats = (state.cvmScope === "pjp" ? ds.cats_pjp : ds.cats_all).filter(c => !/\bcore\b/i.test(c.cat || ""));
   const catTotalN = cats.reduce((s, c) => s + c.rev_n, 0) || 1;
   const catColors = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)"];
   const tapRows = (state.cvmScope === "pjp" ? ds.taps.filter(t => t.tap !== "NON TAP") : ds.taps)
     .filter(t => state.tap === "ALL" || t.tap === state.tap);
   const ins = cvmGetDynamicInsights(ds);
   const scopeTitle = selectedTapObj ? `TAP ${selectedTapObj.tap} (${selectedTapObj.name})` : (state.cvmScope === "pjp" ? "Cluster Garut PJP" : "Cluster Garut ALL");
+  const vasDiff = (agg.vas.rev_n || 0) - (agg.vas.rev_p || 0);
+  const cvmDiff = (agg.cvm.rev_n || 0) - (agg.cvm.rev_p || 0);
 
   return `
-    <!-- 5 Executive KPI Cards (All 8 VAS & CVM N-1 vs N Metrics + CORE) -->
-    <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3">
+    <!-- 4 Executive KPI Cards (OA, OP & Revenue VAS & CVM — N vs N-1) -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
       <div class="exec-card p-3.5 space-y-1.5" style="border-top:3px solid var(--chart-1);">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-semibold text-[var(--muted-foreground)]">Rev &amp; Trx VAS (${escHtml(scopeTitle)})</span>
+          <span class="text-xs font-semibold text-[var(--muted-foreground)]">Revenue VAS (${escHtml(scopeTitle)})</span>
           ${cvmGrBadge(agg.vas.rev_gr)}
         </div>
         <div class="text-xl font-bold tabular-nums">${fmtRp(agg.vas.rev_n)}</div>
         <div class="text-xs text-[var(--muted-foreground)] tabular-nums">Rev N-1: <strong class="text-[var(--foreground)]">${fmtRp(agg.vas.rev_p)}</strong></div>
-        <div class="text-xs text-[var(--muted-foreground)] tabular-nums pt-1 border-t border-[var(--border)]">Trx: <strong class="text-[var(--foreground)]">${fmt(agg.vas.trx_n)}</strong> vs N-1 ${fmt(agg.vas.trx_p)} &middot; ${cvmGrTxt(agg.vas.trx_gr)}</div>
+        <div class="text-xs text-[var(--muted-foreground)] tabular-nums pt-1 border-t border-[var(--border)]">Selisih MoM: <strong class="${vasDiff >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${vasDiff >= 0 ? "+" : ""}${cvmFmtCompact(vasDiff)}</strong></div>
       </div>
 
       <div class="exec-card p-3.5 space-y-1.5" style="border-top:3px solid var(--chart-2);">
@@ -11564,12 +11565,12 @@ function renderCvmOverview() {
 
       <div class="exec-card p-3.5 space-y-1.5" style="border-top:3px solid var(--chart-3);">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-semibold text-[var(--muted-foreground)]">Rev &amp; Trx CVM (Share ${fmtDec(cvmShare, 1)}%)</span>
+          <span class="text-xs font-semibold text-[var(--muted-foreground)]">Revenue CVM (Share ${fmtDec(cvmShare, 1)}%)</span>
           ${cvmGrBadge(agg.cvm.rev_gr)}
         </div>
         <div class="text-xl font-bold tabular-nums">${fmtRp(agg.cvm.rev_n)}</div>
         <div class="text-xs text-[var(--muted-foreground)] tabular-nums">Rev N-1: <strong class="text-[var(--foreground)]">${fmtRp(agg.cvm.rev_p)}</strong></div>
-        <div class="text-xs text-[var(--muted-foreground)] tabular-nums pt-1 border-t border-[var(--border)]">Trx: <strong class="text-[var(--foreground)]">${fmt(agg.cvm.trx_n)}</strong> vs N-1 ${fmt(agg.cvm.trx_p)} &middot; ${cvmGrTxt(agg.cvm.trx_gr)}</div>
+        <div class="text-xs text-[var(--muted-foreground)] tabular-nums pt-1 border-t border-[var(--border)]">Selisih MoM: <strong class="${cvmDiff >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${cvmDiff >= 0 ? "+" : ""}${cvmFmtCompact(cvmDiff)}</strong></div>
       </div>
 
       <div class="exec-card p-3.5 space-y-1.5" style="border-top:3px solid var(--warning);">
@@ -11581,16 +11582,6 @@ function renderCvmOverview() {
         <div class="text-xs text-[var(--muted-foreground)] tabular-nums">OA N-1: <strong class="text-[var(--foreground)]">${fmt(agg.cvm.oa_p)}</strong> &middot; ${cvmGrTxt(agg.cvm.oa_gr)}</div>
         <div class="text-xs text-[var(--muted-foreground)] tabular-nums pt-1 border-t border-[var(--border)]">OP: <strong class="text-[var(--foreground)]">${fmt(agg.cvm.op_n)}</strong> (${fmtDec(agg.cvm.op_rat, 1)}%) vs N-1 ${fmt(agg.cvm.op_p)} &middot; ${cvmGrTxt(agg.cvm.op_gr)}</div>
       </div>
-
-      <div class="exec-card p-3.5 space-y-1.5" style="border-top:3px solid var(--success);">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-semibold text-[var(--muted-foreground)]">Bonus: Revenue CORE</span>
-          ${cvmGrBadge(agg.core?.rev_gr || 0)}
-        </div>
-        <div class="text-xl font-bold tabular-nums">${fmtRp(agg.core?.rev_n || 0)}</div>
-        <div class="text-xs text-[var(--muted-foreground)] tabular-nums">Rev N-1: <strong class="text-[var(--foreground)]">${fmtRp(agg.core?.rev_p || 0)}</strong></div>
-        <div class="text-xs text-[var(--muted-foreground)] tabular-nums pt-1 border-t border-[var(--border)]">OA: <strong class="text-[var(--foreground)]">${fmt(agg.core?.oa_n || 0)}</strong> vs N-1 ${fmt(agg.core?.oa_p || 0)} &middot; ${fmt(agg.core?.trx_n || 0)} trx</div>
-      </div>
     </section>
 
     <!-- Line Chart Daily Trend + Category Mix -->
@@ -11599,7 +11590,7 @@ function renderCvmOverview() {
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-sm font-bold">Tren Revenue Harian — Grafik Garis (Hari ${ds.meta.startDay}–${ds.meta.endDay} &middot; N vs N-1)</h2>
-            <div class="text-xs text-[var(--muted-foreground)]">Sumber: Sheet RAW (${fmt(ds.meta.rawRows || 0)} transaksi &middot; ${state.cvmScope === "pjp" ? "Cluster PJP" : "Cluster ALL"})</div>
+            <div class="text-xs text-[var(--muted-foreground)]">Sumber: Sheet RAW (${state.cvmScope === "pjp" ? "Cluster PJP" : "Cluster ALL"})</div>
           </div>
           <div class="flex items-center gap-1.5">
             <button type="button" class="pill-btn px-2.5 py-1 rounded-md border text-xs font-medium cursor-pointer" data-active="${state.cvmTrendMetric === "vas"}" onclick="state.cvmTrendMetric='vas';render()">VAS</button>
@@ -11614,7 +11605,7 @@ function renderCvmOverview() {
         </div>
         <div class="overflow-x-auto">${buildCvmDailyLineSvg(dailyRows, state.cvmTrendMetric)}</div>
         <div id="cvm-day-tip" class="text-xs px-3 py-2 rounded-lg bg-[var(--secondary)] text-[var(--foreground)]">
-          <span class="text-[var(--muted-foreground)]">Arahkan kursor ke titik hari pada grafik garis untuk melihat detail Revenue &amp; Transaksi harian (N vs N-1).</span>
+          <span class="text-[var(--muted-foreground)]">Arahkan kursor ke titik hari pada grafik garis untuk melihat detail Revenue harian (N vs N-1).</span>
         </div>
       </div>
 
@@ -11650,12 +11641,12 @@ function renderCvmOverview() {
       </div>
     </section>
 
-    <!-- TAP Performance Table (Full N-1 vs N & GR for OA, OP, Trx, Rev VAS & CVM) -->
+    <!-- TAP Performance Table (Clean 8-Column Layout: OA, OP, Rev for VAS & CVM) -->
     <section class="exec-card">
       <div class="p-4 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 class="text-sm font-bold">Ringkasan Pencapaian per TAP — Perbandingan N vs N-1 (VAS, CVM &amp; CORE)</h2>
-          <div class="text-xs text-[var(--muted-foreground)]">Menampilkan OA, OP, Trx &amp; Revenue (N vs N-1 &amp; Growth MTD) · Klik baris TAP untuk drill-down ke SF</div>
+          <h2 class="text-sm font-bold">Ringkasan Pencapaian per TAP — Perbandingan N vs N-1 (VAS &amp; CVM)</h2>
+          <div class="text-xs text-[var(--muted-foreground)]">Menampilkan OA, OP &amp; Revenue (N vs N-1 &amp; Growth MTD) · Klik baris TAP untuk drill-down ke SF</div>
         </div>
         <span class="text-xs text-[var(--muted-foreground)]">Format sel: <strong>N</strong> / baris bawah <strong>N-1 · GR%</strong></span>
       </div>
@@ -11665,18 +11656,15 @@ function renderCvmOverview() {
             <tr>
               <th rowspan="2" class="text-left align-middle">TAP &amp; SPV</th>
               <th rowspan="2" class="text-right align-middle">PJP</th>
-              <th colspan="4" class="text-center border-l border-[var(--border)]" style="background:color-mix(in srgb, var(--chart-1) 10%, var(--card));color:var(--foreground);">VAS PERFORMANCE (N vs N-1)</th>
-              <th colspan="4" class="text-center border-l border-[var(--border)]" style="background:color-mix(in srgb, var(--chart-3) 10%, var(--card));color:var(--foreground);">CVM PERFORMANCE (N vs N-1)</th>
-              <th rowspan="2" class="text-right align-middle border-l border-[var(--border)]">Rev CORE</th>
+              <th colspan="3" class="text-center border-l border-[var(--border)]" style="background:color-mix(in srgb, var(--chart-1) 10%, var(--card));color:var(--foreground);">VAS PERFORMANCE (N vs N-1)</th>
+              <th colspan="3" class="text-center border-l border-[var(--border)]" style="background:color-mix(in srgb, var(--chart-3) 10%, var(--card));color:var(--foreground);">CVM PERFORMANCE (N vs N-1)</th>
             </tr>
             <tr>
               <th class="text-right border-l border-[var(--border)]">OA VAS</th>
               <th class="text-right">OP VAS</th>
-              <th class="text-right">Trx VAS</th>
               <th class="text-right">Rev VAS</th>
               <th class="text-right border-l border-[var(--border)]">OA CVM</th>
               <th class="text-right">OP CVM</th>
-              <th class="text-right">Trx CVM</th>
               <th class="text-right">Rev CVM</th>
             </tr>
           </thead>
@@ -11690,26 +11678,20 @@ function renderCvmOverview() {
                 <td class="text-right tabular-nums">${fmt(t.pjp)}</td>
                 <td class="text-right border-l border-[var(--border)]">${cvmCompCell(t.vas.oa_p, t.vas.oa_n, t.vas.oa_gr, { ratio: t.vas.oa_rat })}</td>
                 <td class="text-right">${cvmCompCell(t.vas.op_p, t.vas.op_n, t.vas.op_gr, { ratio: t.vas.op_rat })}</td>
-                <td class="text-right">${cvmCompCell(t.vas.trx_p, t.vas.trx_n, t.vas.trx_gr)}</td>
                 <td class="text-right">${cvmCompCell(t.vas.rev_p, t.vas.rev_n, t.vas.rev_gr, { isRp: true })}</td>
                 <td class="text-right border-l border-[var(--border)]">${cvmCompCell(t.cvm.oa_p, t.cvm.oa_n, t.cvm.oa_gr, { ratio: t.cvm.oa_rat })}</td>
                 <td class="text-right">${cvmCompCell(t.cvm.op_p, t.cvm.op_n, t.cvm.op_gr, { ratio: t.cvm.op_rat })}</td>
-                <td class="text-right">${cvmCompCell(t.cvm.trx_p, t.cvm.trx_n, t.cvm.trx_gr)}</td>
                 <td class="text-right">${cvmCompCell(t.cvm.rev_p, t.cvm.rev_n, t.cvm.rev_gr, { isRp: true })}</td>
-                <td class="text-right border-l border-[var(--border)]">${cvmCompCell(t.core?.rev_p || 0, t.core?.rev_n || 0, t.core?.rev_gr || 0, { isRp: true })}</td>
               </tr>`).join("")}
             <tr class="row-total">
               <td class="whitespace-nowrap">${escHtml(agg.name || scopeTitle)}</td>
               <td class="text-right tabular-nums">${fmt(agg.pjp)}</td>
               <td class="text-right border-l border-[var(--border)]">${cvmCompCell(agg.vas.oa_p, agg.vas.oa_n, agg.vas.oa_gr, { ratio: agg.vas.oa_rat })}</td>
               <td class="text-right">${cvmCompCell(agg.vas.op_p, agg.vas.op_n, agg.vas.op_gr, { ratio: agg.vas.op_rat })}</td>
-              <td class="text-right">${cvmCompCell(agg.vas.trx_p, agg.vas.trx_n, agg.vas.trx_gr)}</td>
               <td class="text-right">${cvmCompCell(agg.vas.rev_p, agg.vas.rev_n, agg.vas.rev_gr, { isRp: true })}</td>
               <td class="text-right border-l border-[var(--border)]">${cvmCompCell(agg.cvm.oa_p, agg.cvm.oa_n, agg.cvm.oa_gr, { ratio: agg.cvm.oa_rat })}</td>
               <td class="text-right">${cvmCompCell(agg.cvm.op_p, agg.cvm.op_n, agg.cvm.op_gr, { ratio: agg.cvm.op_rat })}</td>
-              <td class="text-right">${cvmCompCell(agg.cvm.trx_p, agg.cvm.trx_n, agg.cvm.trx_gr)}</td>
               <td class="text-right">${cvmCompCell(agg.cvm.rev_p, agg.cvm.rev_n, agg.cvm.rev_gr, { isRp: true })}</td>
-              <td class="text-right border-l border-[var(--border)]">${cvmCompCell(agg.core?.rev_p || 0, agg.core?.rev_n || 0, agg.core?.rev_gr || 0, { isRp: true })}</td>
             </tr>
           </tbody>
         </table>
@@ -11762,20 +11744,18 @@ function renderCvmSf() {
     cvm_rev: (a, b) => b.cvm.rev_n - a.cvm.rev_n,
     vas_gr:  (a, b) => b.vas.rev_gr - a.vas.rev_gr,
     cvm_gr:  (a, b) => b.cvm.rev_gr - a.cvm.rev_gr,
-    vas_oa:  (a, b) => b.vas.oa_rat - a.vas.oa_rat,
-    core_rev:(a, b) => (b.core?.rev_n || 0) - (a.core?.rev_n || 0)
+    vas_oa:  (a, b) => b.vas.oa_rat - a.vas.oa_rat
   };
   rows = [...rows].sort(sorters[state.cvmSfSort] || sorters.vas_rev);
 
   const tot = rows.reduce((a, r) => {
     a.pjp += r.pjp;
     a.v_oap += r.vas.oa_p; a.v_oan += r.vas.oa_n; a.v_opp += r.vas.op_p; a.v_opn += r.vas.op_n;
-    a.v_tp += r.vas.trx_p; a.v_tn += r.vas.trx_n; a.v_rp += r.vas.rev_p; a.v_rn += r.vas.rev_n;
+    a.v_rp += r.vas.rev_p; a.v_rn += r.vas.rev_n;
     a.c_oap += r.cvm.oa_p; a.c_oan += r.cvm.oa_n; a.c_opp += r.cvm.op_p; a.c_opn += r.cvm.op_n;
-    a.c_tp += r.cvm.trx_p; a.c_tn += r.cvm.trx_n; a.c_rp += r.cvm.rev_p; a.c_rn += r.cvm.rev_n;
-    a.k_rp += (r.core?.rev_p || 0); a.k_rn += (r.core?.rev_n || 0);
+    a.c_rp += r.cvm.rev_p; a.c_rn += r.cvm.rev_n;
     return a;
-  }, { pjp:0, v_oap:0, v_oan:0, v_opp:0, v_opn:0, v_tp:0, v_tn:0, v_rp:0, v_rn:0, c_oap:0, c_oan:0, c_opp:0, c_opn:0, c_tp:0, c_tn:0, c_rp:0, c_rn:0, k_rp:0, k_rn:0 });
+  }, { pjp:0, v_oap:0, v_oan:0, v_opp:0, v_opn:0, v_rp:0, v_rn:0, c_oap:0, c_oan:0, c_opp:0, c_opn:0, c_rp:0, c_rn:0 });
   const gr = (p, n) => p > 0 ? ((n - p) / p * 100) : 0;
 
   return `
@@ -11788,7 +11768,6 @@ function renderCvmSf() {
           <option value="vas_gr" ${state.cvmSfSort==="vas_gr"?"selected":""}>Urut: Growth VAS %</option>
           <option value="cvm_gr" ${state.cvmSfSort==="cvm_gr"?"selected":""}>Urut: Growth CVM %</option>
           <option value="vas_oa" ${state.cvmSfSort==="vas_oa"?"selected":""}>Urut: OA VAS Ratio %</option>
-          <option value="core_rev" ${state.cvmSfSort==="core_rev"?"selected":""}>Urut: Rev CORE Tertinggi</option>
         </select>
       </div>
       <label class="inline-flex items-center gap-1.5 text-xs text-[var(--muted-foreground)] cursor-pointer select-none">
@@ -11799,9 +11778,9 @@ function renderCvmSf() {
 
     <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
       <div class="exec-card p-3 space-y-1">
-        <div class="text-xs text-[var(--muted-foreground)]">VAS Rev &amp; Trx (${rows.length} Baris &middot; ${fmt(tot.pjp)} PJP)</div>
+        <div class="text-xs text-[var(--muted-foreground)]">Revenue VAS (${rows.length} Baris &middot; ${fmt(tot.pjp)} PJP)</div>
         <div class="text-base font-bold tabular-nums flex flex-wrap items-center gap-1.5">${fmtRp(tot.v_rn)} ${cvmGrBadge(gr(tot.v_rp, tot.v_rn))}</div>
-        <div class="text-xs text-[var(--muted-foreground)] tabular-nums">Rev N-1: ${fmtRp(tot.v_rp)} &middot; Trx: ${fmt(tot.v_tn)} vs ${fmt(tot.v_tp)} (${cvmGrTxt(gr(tot.v_tp, tot.v_tn))})</div>
+        <div class="text-xs text-[var(--muted-foreground)] tabular-nums">Rev N-1: <strong class="text-[var(--foreground)]">${fmtRp(tot.v_rp)}</strong></div>
       </div>
       <div class="exec-card p-3 space-y-1">
         <div class="text-xs text-[var(--muted-foreground)]">VAS OA &amp; OP (N vs N-1)</div>
@@ -11809,9 +11788,9 @@ function renderCvmSf() {
         <div class="text-xs text-[var(--muted-foreground)] tabular-nums">OA N-1: ${fmt(tot.v_oap)} &middot; OP: ${fmt(tot.v_opn)} vs ${fmt(tot.v_opp)} (${cvmGrTxt(gr(tot.v_opp, tot.v_opn))})</div>
       </div>
       <div class="exec-card p-3 space-y-1">
-        <div class="text-xs text-[var(--muted-foreground)]">CVM Rev &amp; Trx (N vs N-1)</div>
+        <div class="text-xs text-[var(--muted-foreground)]">Revenue CVM (N vs N-1)</div>
         <div class="text-base font-bold tabular-nums flex flex-wrap items-center gap-1.5">${fmtRp(tot.c_rn)} ${cvmGrBadge(gr(tot.c_rp, tot.c_rn))}</div>
-        <div class="text-xs text-[var(--muted-foreground)] tabular-nums">Rev N-1: ${fmtRp(tot.c_rp)} &middot; Trx: ${fmt(tot.c_tn)} vs ${fmt(tot.c_tp)} (${cvmGrTxt(gr(tot.c_tp, tot.c_tn))})</div>
+        <div class="text-xs text-[var(--muted-foreground)] tabular-nums">Rev N-1: <strong class="text-[var(--foreground)]">${fmtRp(tot.c_rp)}</strong></div>
       </div>
       <div class="exec-card p-3 space-y-1">
         <div class="text-xs text-[var(--muted-foreground)]">CVM OA &amp; OP (N vs N-1)</div>
@@ -11827,19 +11806,16 @@ function renderCvmSf() {
             <tr>
               <th rowspan="2" class="text-left align-middle">Nama SF &amp; TAP</th>
               <th rowspan="2" class="text-right align-middle">PJP</th>
-              <th colspan="4" class="text-center border-l border-[var(--border)]" style="background:color-mix(in srgb, var(--chart-1) 10%, var(--card));color:var(--foreground);">VAS PERFORMANCE (N vs N-1)</th>
-              <th colspan="4" class="text-center border-l border-[var(--border)]" style="background:color-mix(in srgb, var(--chart-3) 10%, var(--card));color:var(--foreground);">CVM PERFORMANCE (N vs N-1)</th>
-              <th rowspan="2" class="text-right align-middle border-l border-[var(--border)]">Rev CORE</th>
-              <th rowspan="2" class="text-center align-middle">Status</th>
+              <th colspan="3" class="text-center border-l border-[var(--border)]" style="background:color-mix(in srgb, var(--chart-1) 10%, var(--card));color:var(--foreground);">VAS PERFORMANCE (N vs N-1)</th>
+              <th colspan="3" class="text-center border-l border-[var(--border)]" style="background:color-mix(in srgb, var(--chart-3) 10%, var(--card));color:var(--foreground);">CVM PERFORMANCE (N vs N-1)</th>
+              <th rowspan="2" class="text-center align-middle border-l border-[var(--border)]">Status</th>
             </tr>
             <tr>
               <th class="text-right border-l border-[var(--border)]">OA VAS</th>
               <th class="text-right">OP VAS</th>
-              <th class="text-right">Trx VAS</th>
               <th class="text-right">Rev VAS</th>
               <th class="text-right border-l border-[var(--border)]">OA CVM</th>
               <th class="text-right">OP CVM</th>
-              <th class="text-right">Trx CVM</th>
               <th class="text-right">Rev CVM</th>
             </tr>
           </thead>
@@ -11850,7 +11826,7 @@ function renderCvmSf() {
               else if (s.vas.rev_gr <= -10 || s.cvm.rev_gr <= -15) stHtml = '<span class="badge-err px-2 py-0.5 rounded-full text-xs font-semibold">Coaching</span>';
               else if (s.cvm.rev_gr >= 10 || s.vas.rev_gr >= 10) stHtml = '<span class="badge-info px-2 py-0.5 rounded-full text-xs font-semibold">Tumbuh</span>';
               return `
-                <tr class="cursor-pointer" onclick="state.cvmOutSearch='${escJs(s.name)}'; state.cvmOutPage=1; switchTab('pjp')">
+                <tr class="cursor-pointer" onclick="state.cvmOutSf='${escJs(s.name)}'; state.cvmOutSearch=''; state.cvmOutPage=1; switchTab('pjp')">
                   <td class="whitespace-nowrap">
                     <div class="font-semibold text-[var(--foreground)]">${escHtml(s.name)}</div>
                     <div class="text-xs text-[var(--muted-foreground)]">${escHtml(s.tap)}</div>
@@ -11858,14 +11834,11 @@ function renderCvmSf() {
                   <td class="text-right tabular-nums">${fmt(s.pjp)}</td>
                   <td class="text-right border-l border-[var(--border)]">${cvmCompCell(s.vas.oa_p, s.vas.oa_n, s.vas.oa_gr, { ratio: s.vas.oa_rat })}</td>
                   <td class="text-right">${cvmCompCell(s.vas.op_p, s.vas.op_n, s.vas.op_gr, { ratio: s.vas.op_rat })}</td>
-                  <td class="text-right">${cvmCompCell(s.vas.trx_p, s.vas.trx_n, s.vas.trx_gr)}</td>
                   <td class="text-right">${cvmCompCell(s.vas.rev_p, s.vas.rev_n, s.vas.rev_gr, { isRp: true })}</td>
                   <td class="text-right border-l border-[var(--border)]">${cvmCompCell(s.cvm.oa_p, s.cvm.oa_n, s.cvm.oa_gr, { ratio: s.cvm.oa_rat })}</td>
                   <td class="text-right">${cvmCompCell(s.cvm.op_p, s.cvm.op_n, s.cvm.op_gr, { ratio: s.cvm.op_rat })}</td>
-                  <td class="text-right">${cvmCompCell(s.cvm.trx_p, s.cvm.trx_n, s.cvm.trx_gr)}</td>
                   <td class="text-right">${cvmCompCell(s.cvm.rev_p, s.cvm.rev_n, s.cvm.rev_gr, { isRp: true })}</td>
-                  <td class="text-right border-l border-[var(--border)]">${cvmCompCell(s.core?.rev_p || 0, s.core?.rev_n || 0, s.core?.rev_gr || 0, { isRp: true })}</td>
-                  <td class="text-center">${stHtml}</td>
+                  <td class="text-center border-l border-[var(--border)]">${stHtml}</td>
                 </tr>`;
             }).join("")}
             <tr class="row-total">
@@ -11873,14 +11846,11 @@ function renderCvmSf() {
               <td class="text-right tabular-nums">${fmt(tot.pjp)}</td>
               <td class="text-right border-l border-[var(--border)]">${cvmCompCell(tot.v_oap, tot.v_oan, gr(tot.v_oap, tot.v_oan), { ratio: tot.pjp ? tot.v_oan / tot.pjp * 100 : 0 })}</td>
               <td class="text-right">${cvmCompCell(tot.v_opp, tot.v_opn, gr(tot.v_opp, tot.v_opn), { ratio: tot.pjp ? tot.v_opn / tot.pjp * 100 : 0 })}</td>
-              <td class="text-right">${cvmCompCell(tot.v_tp, tot.v_tn, gr(tot.v_tp, tot.v_tn))}</td>
               <td class="text-right">${cvmCompCell(tot.v_rp, tot.v_rn, gr(tot.v_rp, tot.v_rn), { isRp: true })}</td>
               <td class="text-right border-l border-[var(--border)]">${cvmCompCell(tot.c_oap, tot.c_oan, gr(tot.c_oap, tot.c_oan), { ratio: tot.pjp ? tot.c_oan / tot.pjp * 100 : 0 })}</td>
               <td class="text-right">${cvmCompCell(tot.c_opp, tot.c_opn, gr(tot.c_opp, tot.c_opn), { ratio: tot.pjp ? tot.c_opn / tot.pjp * 100 : 0 })}</td>
-              <td class="text-right">${cvmCompCell(tot.c_tp, tot.c_tn, gr(tot.c_tp, tot.c_tn))}</td>
               <td class="text-right">${cvmCompCell(tot.c_rp, tot.c_rn, gr(tot.c_rp, tot.c_rn), { isRp: true })}</td>
-              <td class="text-right border-l border-[var(--border)]">${cvmCompCell(tot.k_rp, tot.k_rn, gr(tot.k_rp, tot.k_rn), { isRp: true })}</td>
-              <td class="text-center">—</td>
+              <td class="text-center border-l border-[var(--border)]">—</td>
             </tr>
           </tbody>
         </table>
@@ -12074,7 +12044,7 @@ function renderCvmOutlets() {
     <!-- Top 12 Kecamatan -->
     <section class="exec-card">
       <div class="p-3.5 border-b border-[var(--border)]">
-        <h2 class="text-sm font-bold">Top 12 Kecamatan PJP (Revenue VAS, CVM &amp; CORE)</h2>
+        <h2 class="text-sm font-bold">Top 12 Kecamatan PJP (Revenue VAS &amp; CVM)</h2>
       </div>
       <div class="exec-table-wrap">
         <table class="exec-table">
@@ -12089,7 +12059,6 @@ function renderCvmOutlets() {
               <th class="text-right">OA CVM</th>
               <th class="text-right">Rev CVM N</th>
               <th class="text-right">GR CVM</th>
-              <th class="text-right">Rev CORE N</th>
             </tr>
           </thead>
           <tbody>
@@ -12104,7 +12073,6 @@ function renderCvmOutlets() {
                 <td class="text-right tabular-nums">${fmt(k.cvm_oa)}</td>
                 <td class="text-right tabular-nums font-bold">${cvmFmtCompact(k.cvm_n)}</td>
                 <td class="text-right">${cvmGrBadge(k.cvm_gr)}</td>
-                <td class="text-right tabular-nums">${cvmFmtCompact(k.core_n)}</td>
               </tr>`).join("")}
           </tbody>
         </table>
@@ -12180,12 +12148,11 @@ function renderCvmOutlets() {
               <th class="text-right">Selisih VAS</th>
               <th class="text-right">CVM N-1 → N</th>
               <th class="text-right">Selisih CVM</th>
-              <th class="text-right">CORE N</th>
               <th class="text-center">Rekomendasi Aksi</th>
             </tr>
           </thead>
           <tbody>
-            ${pageRows.length === 0 ? `<tr><td colspan="9" class="text-center py-6 text-[var(--muted-foreground)]">Tidak ada outlet yang sesuai dengan filter.</td></tr>` :
+            ${pageRows.length === 0 ? `<tr><td colspan="8" class="text-center py-6 text-[var(--muted-foreground)]">Tidak ada outlet yang sesuai dengan filter.</td></tr>` :
               pageRows.map(o => {
                 const act = cvmOutletActionLabel(o);
                 return `
@@ -12205,7 +12172,6 @@ function renderCvmOutlets() {
                     <td class="text-right tabular-nums font-semibold ${o.v_diff >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${o.v_diff >= 0 ? "+" : ""}${cvmFmtCompact(o.v_diff)}</td>
                     <td class="text-right tabular-nums whitespace-nowrap">${cvmFmtCompact(o.cr_p)} → <strong>${cvmFmtCompact(o.cr_n)}</strong></td>
                     <td class="text-right tabular-nums font-semibold ${o.c_diff >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${o.c_diff >= 0 ? "+" : ""}${cvmFmtCompact(o.c_diff)}</td>
-                    <td class="text-right tabular-nums">${cvmFmtCompact(o.kr_n)}</td>
                     <td class="text-center whitespace-nowrap"><span class="${act.cls} px-2 py-0.5 rounded-full text-xs font-semibold">${act.text}</span></td>
                   </tr>`;
               }).join("")}
@@ -12276,7 +12242,7 @@ function renderCvmDeckReport() {
               <span class="text-[var(--muted-foreground)] font-medium">Sync: ${escHtml(ds.meta.lastUpdated || "Snapshot BEKASI BARU")}</span>
             </div>
             <h2 class="text-lg sm:text-xl font-bold tracking-tight text-[var(--foreground)]">
-              Ringkasan Eksekutif VAS, CVM &amp; CORE — ${state.cvmScope === "pjp" ? `Cluster PJP (${fmt(ds.pjp.pjp)} Outlet)` : `Cluster ALL (${fmt(ds.all.pjp)} Outlet)`}
+              Ringkasan Eksekutif VAS &amp; CVM — ${state.cvmScope === "pjp" ? `Cluster PJP (${fmt(ds.pjp.pjp)} Outlet)` : `Cluster ALL (${fmt(ds.all.pjp)} Outlet)`}
             </h2>
           </div>
           <div class="text-right text-xs text-[var(--muted-foreground)]">
@@ -12287,12 +12253,12 @@ function renderCvmDeckReport() {
       </div>
 
       <div class="p-4 sm:p-5 space-y-4">
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div class="p-3 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-1">
-            <div class="flex items-center justify-between gap-1.5 text-xs text-[var(--muted-foreground)]"><span>Rev &amp; Trx VAS</span>${cvmGrBadge(agg.vas.rev_gr)}</div>
+            <div class="flex items-center justify-between gap-1.5 text-xs text-[var(--muted-foreground)]"><span>Revenue VAS</span>${cvmGrBadge(agg.vas.rev_gr)}</div>
             <div class="text-base font-bold tabular-nums">${fmtRp(agg.vas.rev_n)}</div>
             <div class="text-[11px] text-[var(--muted-foreground)] tabular-nums">Rev N-1: <strong class="text-[var(--foreground)]">${fmtRp(agg.vas.rev_p)}</strong></div>
-            <div class="text-[11px] text-[var(--muted-foreground)] tabular-nums pt-1 border-t border-[var(--border)]">Trx: <strong class="text-[var(--foreground)]">${fmt(agg.vas.trx_n)}</strong> vs N-1 ${fmt(agg.vas.trx_p)} &middot; ${cvmGrTxt(agg.vas.trx_gr)}</div>
+            <div class="text-[11px] text-[var(--muted-foreground)] tabular-nums pt-1 border-t border-[var(--border)]">Selisih: <strong class="${(agg.vas.rev_n - agg.vas.rev_p) >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${(agg.vas.rev_n - agg.vas.rev_p) >= 0 ? "+" : ""}${cvmFmtCompact(agg.vas.rev_n - agg.vas.rev_p)}</strong></div>
           </div>
           <div class="p-3 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-1">
             <div class="flex items-center justify-between gap-1.5 text-xs text-[var(--muted-foreground)]"><span>OA &amp; OP VAS</span>${cvmGrBadge(agg.vas.oa_gr)}</div>
@@ -12301,22 +12267,16 @@ function renderCvmDeckReport() {
             <div class="text-[11px] text-[var(--muted-foreground)] tabular-nums pt-1 border-t border-[var(--border)]">OP: <strong class="text-[var(--foreground)]">${fmt(agg.vas.op_n)}</strong> (${fmtDec(agg.vas.op_rat, 1)}%) vs N-1 ${fmt(agg.vas.op_p)} &middot; ${cvmGrTxt(agg.vas.op_gr)}</div>
           </div>
           <div class="p-3 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-1">
-            <div class="flex items-center justify-between gap-1.5 text-xs text-[var(--muted-foreground)]"><span>Rev &amp; Trx CVM (${fmtDec(shareCvm, 1)}%)</span>${cvmGrBadge(agg.cvm.rev_gr)}</div>
+            <div class="flex items-center justify-between gap-1.5 text-xs text-[var(--muted-foreground)]"><span>Revenue CVM (${fmtDec(shareCvm, 1)}%)</span>${cvmGrBadge(agg.cvm.rev_gr)}</div>
             <div class="text-base font-bold tabular-nums">${fmtRp(agg.cvm.rev_n)}</div>
             <div class="text-[11px] text-[var(--muted-foreground)] tabular-nums">Rev N-1: <strong class="text-[var(--foreground)]">${fmtRp(agg.cvm.rev_p)}</strong></div>
-            <div class="text-[11px] text-[var(--muted-foreground)] tabular-nums pt-1 border-t border-[var(--border)]">Trx: <strong class="text-[var(--foreground)]">${fmt(agg.cvm.trx_n)}</strong> vs N-1 ${fmt(agg.cvm.trx_p)} &middot; ${cvmGrTxt(agg.cvm.trx_gr)}</div>
+            <div class="text-[11px] text-[var(--muted-foreground)] tabular-nums pt-1 border-t border-[var(--border)]">Selisih: <strong class="${(agg.cvm.rev_n - agg.cvm.rev_p) >= 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${(agg.cvm.rev_n - agg.cvm.rev_p) >= 0 ? "+" : ""}${cvmFmtCompact(agg.cvm.rev_n - agg.cvm.rev_p)}</strong></div>
           </div>
           <div class="p-3 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-1">
             <div class="flex items-center justify-between gap-1.5 text-xs text-[var(--muted-foreground)]"><span>OA &amp; OP CVM</span>${cvmGrBadge(agg.cvm.oa_gr)}</div>
             <div class="text-base font-bold tabular-nums">${fmt(agg.cvm.oa_n)} <span class="text-xs font-normal text-[var(--muted-foreground)]">OA (${fmtDec(agg.cvm.oa_rat, 1)}%)</span></div>
             <div class="text-[11px] text-[var(--muted-foreground)] tabular-nums">OA N-1: <strong class="text-[var(--foreground)]">${fmt(agg.cvm.oa_p)}</strong> &middot; ${cvmGrTxt(agg.cvm.oa_gr)}</div>
             <div class="text-[11px] text-[var(--muted-foreground)] tabular-nums pt-1 border-t border-[var(--border)]">OP: <strong class="text-[var(--foreground)]">${fmt(agg.cvm.op_n)}</strong> (${fmtDec(agg.cvm.op_rat, 1)}%) vs N-1 ${fmt(agg.cvm.op_p)} &middot; ${cvmGrTxt(agg.cvm.op_gr)}</div>
-          </div>
-          <div class="p-3 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-1">
-            <div class="flex items-center justify-between gap-1.5 text-xs text-[var(--muted-foreground)]"><span>Bonus: CORE Rev</span>${cvmGrBadge(agg.core?.rev_gr || 0)}</div>
-            <div class="text-base font-bold tabular-nums">${fmtRp(agg.core?.rev_n || 0)}</div>
-            <div class="text-[11px] text-[var(--muted-foreground)] tabular-nums">Rev N-1: <strong class="text-[var(--foreground)]">${fmtRp(agg.core?.rev_p || 0)}</strong></div>
-            <div class="text-[11px] text-[var(--muted-foreground)] tabular-nums pt-1 border-t border-[var(--border)]">OA: <strong class="text-[var(--foreground)]">${fmt(agg.core?.oa_n || 0)}</strong> vs N-1 ${fmt(agg.core?.oa_p || 0)} &middot; ${fmt(agg.core?.trx_n || 0)} trx</div>
           </div>
         </div>
 
@@ -12326,18 +12286,15 @@ function renderCvmDeckReport() {
               <tr>
                 <th rowspan="2" class="text-left align-middle">TAP (SPV)</th>
                 <th rowspan="2" class="text-right align-middle">PJP</th>
-                <th colspan="4" class="text-center border-l border-[var(--border)]" style="background:color-mix(in srgb, var(--chart-1) 10%, var(--card));color:var(--foreground);">VAS PERFORMANCE (N vs N-1)</th>
-                <th colspan="4" class="text-center border-l border-[var(--border)]" style="background:color-mix(in srgb, var(--chart-3) 10%, var(--card));color:var(--foreground);">CVM PERFORMANCE (N vs N-1)</th>
-                <th rowspan="2" class="text-right align-middle border-l border-[var(--border)]">Rev CORE</th>
+                <th colspan="3" class="text-center border-l border-[var(--border)]" style="background:color-mix(in srgb, var(--chart-1) 10%, var(--card));color:var(--foreground);">VAS PERFORMANCE (N vs N-1)</th>
+                <th colspan="3" class="text-center border-l border-[var(--border)]" style="background:color-mix(in srgb, var(--chart-3) 10%, var(--card));color:var(--foreground);">CVM PERFORMANCE (N vs N-1)</th>
               </tr>
               <tr>
                 <th class="text-right border-l border-[var(--border)]">OA VAS</th>
                 <th class="text-right">OP VAS</th>
-                <th class="text-right">Trx VAS</th>
                 <th class="text-right">Rev VAS</th>
                 <th class="text-right border-l border-[var(--border)]">OA CVM</th>
                 <th class="text-right">OP CVM</th>
-                <th class="text-right">Trx CVM</th>
                 <th class="text-right">Rev CVM</th>
               </tr>
             </thead>
@@ -12348,26 +12305,20 @@ function renderCvmDeckReport() {
                   <td class="text-right tabular-nums">${fmt(t.pjp)}</td>
                   <td class="text-right border-l border-[var(--border)]">${cvmCompCell(t.vas.oa_p, t.vas.oa_n, t.vas.oa_gr, { ratio: t.vas.oa_rat })}</td>
                   <td class="text-right">${cvmCompCell(t.vas.op_p, t.vas.op_n, t.vas.op_gr, { ratio: t.vas.op_rat })}</td>
-                  <td class="text-right">${cvmCompCell(t.vas.trx_p, t.vas.trx_n, t.vas.trx_gr)}</td>
                   <td class="text-right">${cvmCompCell(t.vas.rev_p, t.vas.rev_n, t.vas.rev_gr, { isRp: true })}</td>
                   <td class="text-right border-l border-[var(--border)]">${cvmCompCell(t.cvm.oa_p, t.cvm.oa_n, t.cvm.oa_gr, { ratio: t.cvm.oa_rat })}</td>
                   <td class="text-right">${cvmCompCell(t.cvm.op_p, t.cvm.op_n, t.cvm.op_gr, { ratio: t.cvm.op_rat })}</td>
-                  <td class="text-right">${cvmCompCell(t.cvm.trx_p, t.cvm.trx_n, t.cvm.trx_gr)}</td>
                   <td class="text-right">${cvmCompCell(t.cvm.rev_p, t.cvm.rev_n, t.cvm.rev_gr, { isRp: true })}</td>
-                  <td class="text-right border-l border-[var(--border)]">${cvmCompCell(t.core?.rev_p || 0, t.core?.rev_n || 0, t.core?.rev_gr || 0, { isRp: true })}</td>
                 </tr>`).join("")}
               <tr class="row-total">
                 <td class="whitespace-nowrap">CLUSTER GARUT PJP</td>
                 <td class="text-right tabular-nums">${fmt(ds.pjp.pjp)}</td>
                 <td class="text-right border-l border-[var(--border)]">${cvmCompCell(ds.pjp.vas.oa_p, ds.pjp.vas.oa_n, ds.pjp.vas.oa_gr, { ratio: ds.pjp.vas.oa_rat })}</td>
                 <td class="text-right">${cvmCompCell(ds.pjp.vas.op_p, ds.pjp.vas.op_n, ds.pjp.vas.op_gr, { ratio: ds.pjp.vas.op_rat })}</td>
-                <td class="text-right">${cvmCompCell(ds.pjp.vas.trx_p, ds.pjp.vas.trx_n, ds.pjp.vas.trx_gr)}</td>
                 <td class="text-right">${cvmCompCell(ds.pjp.vas.rev_p, ds.pjp.vas.rev_n, ds.pjp.vas.rev_gr, { isRp: true })}</td>
                 <td class="text-right border-l border-[var(--border)]">${cvmCompCell(ds.pjp.cvm.oa_p, ds.pjp.cvm.oa_n, ds.pjp.cvm.oa_gr, { ratio: ds.pjp.cvm.oa_rat })}</td>
                 <td class="text-right">${cvmCompCell(ds.pjp.cvm.op_p, ds.pjp.cvm.op_n, ds.pjp.cvm.op_gr, { ratio: ds.pjp.cvm.op_rat })}</td>
-                <td class="text-right">${cvmCompCell(ds.pjp.cvm.trx_p, ds.pjp.cvm.trx_n, ds.pjp.cvm.trx_gr)}</td>
                 <td class="text-right">${cvmCompCell(ds.pjp.cvm.rev_p, ds.pjp.cvm.rev_n, ds.pjp.cvm.rev_gr, { isRp: true })}</td>
-                <td class="text-right border-l border-[var(--border)]">${cvmCompCell(ds.pjp.core?.rev_p || 0, ds.pjp.core?.rev_n || 0, ds.pjp.core?.rev_gr || 0, { isRp: true })}</td>
               </tr>
               ${nonTap ? `
                 <tr>
@@ -12375,26 +12326,20 @@ function renderCvmDeckReport() {
                   <td class="text-right tabular-nums text-[var(--muted-foreground)]">${fmt(nonTap.pjp)}</td>
                   <td class="text-right border-l border-[var(--border)]">${cvmCompCell(nonTap.vas.oa_p, nonTap.vas.oa_n, nonTap.vas.oa_gr)}</td>
                   <td class="text-right">${cvmCompCell(nonTap.vas.op_p, nonTap.vas.op_n, nonTap.vas.op_gr)}</td>
-                  <td class="text-right">${cvmCompCell(nonTap.vas.trx_p, nonTap.vas.trx_n, nonTap.vas.trx_gr)}</td>
                   <td class="text-right">${cvmCompCell(nonTap.vas.rev_p, nonTap.vas.rev_n, nonTap.vas.rev_gr, { isRp: true })}</td>
                   <td class="text-right border-l border-[var(--border)]">${cvmCompCell(nonTap.cvm.oa_p, nonTap.cvm.oa_n, nonTap.cvm.oa_gr)}</td>
                   <td class="text-right">${cvmCompCell(nonTap.cvm.op_p, nonTap.cvm.op_n, nonTap.cvm.op_gr)}</td>
-                  <td class="text-right">${cvmCompCell(nonTap.cvm.trx_p, nonTap.cvm.trx_n, nonTap.cvm.trx_gr)}</td>
                   <td class="text-right">${cvmCompCell(nonTap.cvm.rev_p, nonTap.cvm.rev_n, nonTap.cvm.rev_gr, { isRp: true })}</td>
-                  <td class="text-right border-l border-[var(--border)]">${cvmCompCell(nonTap.core?.rev_p || 0, nonTap.core?.rev_n || 0, nonTap.core?.rev_gr || 0, { isRp: true })}</td>
                 </tr>` : ""}
               <tr class="row-total">
                 <td class="whitespace-nowrap">CLUSTER GARUT ALL</td>
                 <td class="text-right tabular-nums">${fmt(ds.all.pjp)}</td>
                 <td class="text-right border-l border-[var(--border)]">${cvmCompCell(ds.all.vas.oa_p, ds.all.vas.oa_n, ds.all.vas.oa_gr, { ratio: ds.all.vas.oa_rat })}</td>
                 <td class="text-right">${cvmCompCell(ds.all.vas.op_p, ds.all.vas.op_n, ds.all.vas.op_gr, { ratio: ds.all.vas.op_rat })}</td>
-                <td class="text-right">${cvmCompCell(ds.all.vas.trx_p, ds.all.vas.trx_n, ds.all.vas.trx_gr)}</td>
                 <td class="text-right">${cvmCompCell(ds.all.vas.rev_p, ds.all.vas.rev_n, ds.all.vas.rev_gr, { isRp: true })}</td>
                 <td class="text-right border-l border-[var(--border)]">${cvmCompCell(ds.all.cvm.oa_p, ds.all.cvm.oa_n, ds.all.cvm.oa_gr, { ratio: ds.all.cvm.oa_rat })}</td>
                 <td class="text-right">${cvmCompCell(ds.all.cvm.op_p, ds.all.cvm.op_n, ds.all.cvm.op_gr, { ratio: ds.all.cvm.op_rat })}</td>
-                <td class="text-right">${cvmCompCell(ds.all.cvm.trx_p, ds.all.cvm.trx_n, ds.all.cvm.trx_gr)}</td>
                 <td class="text-right">${cvmCompCell(ds.all.cvm.rev_p, ds.all.cvm.rev_n, ds.all.cvm.rev_gr, { isRp: true })}</td>
-                <td class="text-right border-l border-[var(--border)]">${cvmCompCell(ds.all.core?.rev_p || 0, ds.all.core?.rev_n || 0, ds.all.core?.rev_gr || 0, { isRp: true })}</td>
               </tr>
             </tbody>
           </table>
@@ -12435,7 +12380,7 @@ function downloadCvmDeckPng() {
   const rows = [...ds.taps.filter(t => t.tap !== "NON TAP"), ds.pjp, ...(nonTap ? [nonTap] : []), ds.all];
   const rowH = 54, ty = 274;
   const hy = ty + 56 + rows.length * rowH + 18;
-  const W = 1800, H = hy + 168;
+  const W = 1600, H = hy + 168;
 
   const canvas = document.createElement("canvas");
   canvas.width = W; canvas.height = H;
@@ -12462,7 +12407,7 @@ function downloadCvmDeckPng() {
   ctx.fillStyle = primary; ctx.font = "bold 15px system-ui, sans-serif";
   ctx.fillText("EXECUTIVE PERFORMANCE DECK · CLUSTER GARUT · TRACKING VAS & CVM (N vs N-1)", 48, 64);
   ctx.fillStyle = fg; ctx.font = "bold 26px system-ui, sans-serif";
-  ctx.fillText(`Tracking VAS, CVM & CORE — ${ds.meta.period} (${state.cvmScope === "pjp" ? "Cluster PJP" : "Cluster ALL"})`, 48, 100);
+  ctx.fillText(`Tracking VAS & CVM — ${ds.meta.period} (${state.cvmScope === "pjp" ? "Cluster PJP" : "Cluster ALL"})`, 48, 100);
   ctx.textAlign = "right";
   ctx.fillStyle = muted; ctx.font = "13px system-ui, sans-serif";
   ctx.fillText(`Format sel: Baris atas = Aktual N · Baris bawah = N-1 & GR MTD% | Sync: ${ds.meta.lastUpdated || "BEKASI BARU"}`, W - 48, 100);
@@ -12471,48 +12416,48 @@ function downloadCvmDeckPng() {
 
   const agg = state.cvmScope === "pjp" ? ds.pjp : ds.all;
   const shareCvm = agg.vas.rev_n > 0 ? fmtDec(agg.cvm.rev_n / agg.vas.rev_n * 100, 1) : "0,0";
+  const vasDiff = (agg.vas.rev_n || 0) - (agg.vas.rev_p || 0);
+  const cvmDiff = (agg.cvm.rev_n || 0) - (agg.cvm.rev_p || 0);
   const kpis = [
-    ["REV & TRX VAS", fmtRp(agg.vas.rev_n), `Rev N-1: ${fmtRp(agg.vas.rev_p)} · ${grArr(agg.vas.rev_gr)}${fmtPct(agg.vas.rev_gr, true)}`, `Trx: ${fmt(agg.vas.trx_n)} vs N-1 ${fmt(agg.vas.trx_p)} (${fmtPct(agg.vas.trx_gr, true)})`, grCol(agg.vas.rev_gr)],
-    ["OA & OP VAS", `${fmt(agg.vas.oa_n)} OA (${fmtDec(agg.vas.oa_rat, 1)}%)`, `OA N-1: ${fmt(agg.vas.oa_p)} · ${grArr(agg.vas.oa_gr)}${fmtPct(agg.vas.oa_gr, true)}`, `OP: ${fmt(agg.vas.op_n)} vs N-1 ${fmt(agg.vas.op_p)} (${fmtPct(agg.vas.op_gr, true)})`, grCol(agg.vas.oa_gr)],
-    [`REV & TRX CVM (${shareCvm}%)`, fmtRp(agg.cvm.rev_n), `Rev N-1: ${fmtRp(agg.cvm.rev_p)} · ${grArr(agg.cvm.rev_gr)}${fmtPct(agg.cvm.rev_gr, true)}`, `Trx: ${fmt(agg.cvm.trx_n)} vs N-1 ${fmt(agg.cvm.trx_p)} (${fmtPct(agg.cvm.trx_gr, true)})`, grCol(agg.cvm.rev_gr)],
-    ["OA & OP CVM", `${fmt(agg.cvm.oa_n)} OA (${fmtDec(agg.cvm.oa_rat, 1)}%)`, `OA N-1: ${fmt(agg.cvm.oa_p)} · ${grArr(agg.cvm.oa_gr)}${fmtPct(agg.cvm.oa_gr, true)}`, `OP: ${fmt(agg.cvm.op_n)} vs N-1 ${fmt(agg.cvm.op_p)} (${fmtPct(agg.cvm.op_gr, true)})`, grCol(agg.cvm.oa_gr)],
-    ["BONUS: CORE REV", fmtRp(agg.core?.rev_n || 0), `Rev N-1: ${fmtRp(agg.core?.rev_p || 0)} · ${grArr(agg.core?.rev_gr || 0)}${fmtPct(agg.core?.rev_gr || 0, true)}`, `OA: ${fmt(agg.core?.oa_n || 0)} vs N-1 ${fmt(agg.core?.oa_p || 0)} · ${fmt(agg.core?.trx_n || 0)} trx`, grCol(agg.core?.rev_gr || 0)]
+    ["REVENUE VAS", fmtRp(agg.vas.rev_n), `Rev N-1: ${fmtRp(agg.vas.rev_p)} · ${grArr(agg.vas.rev_gr)}${fmtPct(agg.vas.rev_gr, true)}`, `Selisih MoM: ${vasDiff >= 0 ? "+" : ""}${cvmFmtCompact(vasDiff)}`, grCol(agg.vas.rev_gr)],
+    ["OA & OP VAS", `${fmt(agg.vas.oa_n)} OA (${fmtDec(agg.vas.oa_rat, 1)}%)`, `OA N-1: ${fmt(agg.vas.oa_p)} · ${grArr(agg.vas.oa_gr)}${fmtPct(agg.vas.oa_gr, true)}`, `OP: ${fmt(agg.vas.op_n)} (${fmtDec(agg.vas.op_rat, 1)}%) vs N-1 ${fmt(agg.vas.op_p)} (${fmtPct(agg.vas.op_gr, true)})`, grCol(agg.vas.oa_gr)],
+    [`REVENUE CVM (${shareCvm}%)`, fmtRp(agg.cvm.rev_n), `Rev N-1: ${fmtRp(agg.cvm.rev_p)} · ${grArr(agg.cvm.rev_gr)}${fmtPct(agg.cvm.rev_gr, true)}`, `Selisih MoM: ${cvmDiff >= 0 ? "+" : ""}${cvmFmtCompact(cvmDiff)}`, grCol(agg.cvm.rev_gr)],
+    ["OA & OP CVM", `${fmt(agg.cvm.oa_n)} OA (${fmtDec(agg.cvm.oa_rat, 1)}%)`, `OA N-1: ${fmt(agg.cvm.oa_p)} · ${grArr(agg.cvm.oa_gr)}${fmtPct(agg.cvm.oa_gr, true)}`, `OP: ${fmt(agg.cvm.op_n)} (${fmtDec(agg.cvm.op_rat, 1)}%) vs N-1 ${fmt(agg.cvm.op_p)} (${fmtPct(agg.cvm.op_gr, true)})`, grCol(agg.cvm.oa_gr)]
   ];
   kpis.forEach((k, i) => {
-    const bw = 330, gap = 13, x = 48 + i * (bw + gap), y = 136, bh = 118;
+    const bw = 364, gap = 16, x = 48 + i * (bw + gap), y = 136, bh = 118;
     ctx.fillStyle = bg; ctx.strokeStyle = border; ctx.lineWidth = 1.5;
     rRect(x, y, bw, bh, 12, true, true);
-    ctx.fillStyle = muted; ctx.font = "bold 12px system-ui, sans-serif"; ctx.fillText(k[0], x + 14, y + 24);
-    ctx.fillStyle = fg; ctx.font = "bold 20px system-ui, sans-serif"; ctx.fillText(k[1], x + 14, y + 54);
-    ctx.fillStyle = k[4]; ctx.font = "bold 12px system-ui, sans-serif"; ctx.fillText(k[2], x + 14, y + 80);
-    ctx.fillStyle = muted; ctx.font = "12px system-ui, sans-serif"; ctx.fillText(k[3], x + 14, y + 102);
+    ctx.fillStyle = muted; ctx.font = "bold 12px system-ui, sans-serif"; ctx.fillText(k[0], x + 16, y + 24);
+    ctx.fillStyle = fg; ctx.font = "bold 22px system-ui, sans-serif"; ctx.fillText(k[1], x + 16, y + 55);
+    ctx.fillStyle = k[4]; ctx.font = "bold 12px system-ui, sans-serif"; ctx.fillText(k[2], x + 16, y + 81);
+    ctx.fillStyle = muted; ctx.font = "12px system-ui, sans-serif"; ctx.fillText(k[3], x + 16, y + 102);
   });
 
-  // Table group header + column sub-headers (11 columns, right-aligned metrics)
-  const colR = [58, 372, 526, 676, 824, 984, 1142, 1292, 1440, 1600, 1744];
+  // Table group header + column sub-headers (8 clean columns, right-aligned metrics)
+  const colR = [58, 404, 594, 784, 972, 1162, 1352, 1540];
   ctx.fillStyle = bg; ctx.fillRect(48, ty, W - 96, 56);
   ctx.strokeStyle = border; ctx.lineWidth = 1;
   ctx.strokeRect(48, ty, W - 96, 56);
   // Group bands
-  ctx.fillStyle = "rgba(200, 16, 46, 0.08)"; ctx.fillRect(382, ty, 610, 26);
-  ctx.fillStyle = "rgba(37, 99, 235, 0.08)"; ctx.fillRect(992, ty, 616, 26);
+  ctx.fillStyle = "rgba(200, 16, 46, 0.08)"; ctx.fillRect(418, ty, 567, 26);
+  ctx.fillStyle = "rgba(37, 99, 235, 0.08)"; ctx.fillRect(985, ty, 567, 26);
   ctx.beginPath();
-  ctx.moveTo(382, ty); ctx.lineTo(382, ty + 56 + rows.length * rowH);
-  ctx.moveTo(992, ty); ctx.lineTo(992, ty + 56 + rows.length * rowH);
-  ctx.moveTo(1608, ty); ctx.lineTo(1608, ty + 56 + rows.length * rowH);
-  ctx.moveTo(382, ty + 26); ctx.lineTo(1608, ty + 26);
+  ctx.moveTo(418, ty); ctx.lineTo(418, ty + 56 + rows.length * rowH);
+  ctx.moveTo(985, ty); ctx.lineTo(985, ty + 56 + rows.length * rowH);
+  ctx.moveTo(418, ty + 26); ctx.lineTo(1552, ty + 26);
   ctx.stroke();
 
   ctx.textAlign = "center";
   ctx.fillStyle = fg; ctx.font = "bold 12px system-ui, sans-serif";
-  ctx.fillText("VAS PERFORMANCE (N vs N-1)", 687, ty + 18);
-  ctx.fillText("CVM PERFORMANCE (N vs N-1)", 1300, ty + 18);
+  ctx.fillText("VAS PERFORMANCE (N vs N-1)", 701, ty + 18);
+  ctx.fillText("CVM PERFORMANCE (N vs N-1)", 1268, ty + 18);
 
-  const headers = ["TAP / CLUSTER", "PJP", "OA VAS", "OP VAS", "Trx VAS", "Rev VAS", "OA CVM", "OP CVM", "Trx CVM", "Rev CVM", "Rev CORE"];
+  const headers = ["TAP / CLUSTER", "PJP", "OA VAS", "OP VAS", "Rev VAS", "OA CVM", "OP CVM", "Rev CVM"];
   ctx.fillStyle = muted; ctx.font = "bold 12px system-ui, sans-serif";
   headers.forEach((h, i) => {
     if (i === 0) { ctx.textAlign = "left"; ctx.fillText(h, colR[0], ty + 34); }
-    else if (i === 1 || i === 10) { ctx.textAlign = "right"; ctx.fillText(h, colR[i], ty + 34); }
+    else if (i === 1) { ctx.textAlign = "right"; ctx.fillText(h, colR[i], ty + 34); }
     else { ctx.textAlign = "right"; ctx.fillText(h, colR[i], ty + 46); }
   });
 
@@ -12520,15 +12465,15 @@ function downloadCvmDeckPng() {
     const f = isRp ? cvmFmtCompact : fmt;
     const ratStr = ratio !== null ? ` (${fmtDec(ratio, 1)}%)` : "";
     ctx.textAlign = "right";
-    ctx.fillStyle = fg; ctx.font = "bold 13px system-ui, sans-serif";
+    ctx.fillStyle = fg; ctx.font = "bold 14px system-ui, sans-serif";
     ctx.fillText(`${f(curr)}${ratStr}`, xR, yTop + 21);
     const grTxt = ` · ${grArr(gr)}${fmtPct(gr, true)}`;
-    ctx.font = "bold 11px system-ui, sans-serif";
+    ctx.font = "bold 12px system-ui, sans-serif";
     const grW = ctx.measureText(grTxt).width;
     ctx.fillStyle = grCol(gr);
-    ctx.fillText(grTxt, xR, yTop + 40);
-    ctx.fillStyle = muted; ctx.font = "11px system-ui, sans-serif";
-    ctx.fillText(`N-1: ${f(prev)}`, xR - grW, yTop + 40);
+    ctx.fillText(grTxt, xR, yTop + 41);
+    ctx.fillStyle = muted; ctx.font = "12px system-ui, sans-serif";
+    ctx.fillText(`N-1: ${f(prev)}`, xR - grW, yTop + 41);
   };
 
   rows.forEach((r, idx) => {
@@ -12540,32 +12485,28 @@ function downloadCvmDeckPng() {
     ctx.beginPath(); ctx.moveTo(48, y + rowH); ctx.lineTo(W - 48, y + rowH); ctx.stroke();
 
     ctx.textAlign = "left";
-    ctx.font = (isTot ? "bold " : "bold ") + "13px system-ui, sans-serif";
+    ctx.font = "bold 14px system-ui, sans-serif";
     ctx.fillStyle = isNonTap ? muted : fg;
     ctx.fillText(isTot ? r.name : (isNonTap ? "NON TAP (Non-PJP)" : `${r.tap} (${r.name})`), colR[0], y + 32);
     ctx.textAlign = "right";
-    ctx.font = (isTot ? "bold " : "") + "13px system-ui, sans-serif";
+    ctx.font = (isTot ? "bold " : "") + "14px system-ui, sans-serif";
     ctx.fillStyle = isNonTap ? muted : fg;
     ctx.fillText(fmt(r.pjp), colR[1], y + 32);
 
     const showRat = !isNonTap && r.pjp > 0;
     drawCompCell(colR[2], y, r.vas.oa_p, r.vas.oa_n, r.vas.oa_gr, { ratio: showRat ? r.vas.oa_rat : null });
     drawCompCell(colR[3], y, r.vas.op_p, r.vas.op_n, r.vas.op_gr, { ratio: showRat ? r.vas.op_rat : null });
-    drawCompCell(colR[4], y, r.vas.trx_p, r.vas.trx_n, r.vas.trx_gr);
-    drawCompCell(colR[5], y, r.vas.rev_p, r.vas.rev_n, r.vas.rev_gr, { isRp: true });
-    drawCompCell(colR[6], y, r.cvm.oa_p, r.cvm.oa_n, r.cvm.oa_gr, { ratio: showRat ? r.cvm.oa_rat : null });
-    drawCompCell(colR[7], y, r.cvm.op_p, r.cvm.op_n, r.cvm.op_gr, { ratio: showRat ? r.cvm.op_rat : null });
-    drawCompCell(colR[8], y, r.cvm.trx_p, r.cvm.trx_n, r.cvm.trx_gr);
-    drawCompCell(colR[9], y, r.cvm.rev_p, r.cvm.rev_n, r.cvm.rev_gr, { isRp: true });
-    drawCompCell(colR[10], y, r.core?.rev_p || 0, r.core?.rev_n || 0, r.core?.rev_gr || 0, { isRp: true });
+    drawCompCell(colR[4], y, r.vas.rev_p, r.vas.rev_n, r.vas.rev_gr, { isRp: true });
+    drawCompCell(colR[5], y, r.cvm.oa_p, r.cvm.oa_n, r.cvm.oa_gr, { ratio: showRat ? r.cvm.oa_rat : null });
+    drawCompCell(colR[6], y, r.cvm.op_p, r.cvm.op_n, r.cvm.op_gr, { ratio: showRat ? r.cvm.op_rat : null });
+    drawCompCell(colR[7], y, r.cvm.rev_p, r.cvm.rev_n, r.cvm.rev_gr, { isRp: true });
   });
 
   // Re-stroke vertical group dividers cleanly over total rows
   ctx.strokeStyle = border; ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.moveTo(382, ty); ctx.lineTo(382, ty + 56 + rows.length * rowH);
-  ctx.moveTo(992, ty); ctx.lineTo(992, ty + 56 + rows.length * rowH);
-  ctx.moveTo(1608, ty); ctx.lineTo(1608, ty + 56 + rows.length * rowH);
+  ctx.moveTo(418, ty); ctx.lineTo(418, ty + 56 + rows.length * rowH);
+  ctx.moveTo(985, ty); ctx.lineTo(985, ty + 56 + rows.length * rowH);
   ctx.stroke();
 
   const ins = cvmGetDynamicInsights(ds);
@@ -12576,7 +12517,7 @@ function downloadCvmDeckPng() {
   ];
   ctx.textAlign = "left";
   boxes.forEach((b, i) => {
-    const bw = 556, gap = 18, x = 48 + i * (bw + gap), bh = 114;
+    const bw = 490, gap = 17, x = 48 + i * (bw + gap), bh = 114;
     ctx.fillStyle = bg; ctx.strokeStyle = border; ctx.lineWidth = 1.5;
     rRect(x, hy, bw, bh, 12, true, true);
     ctx.fillStyle = b[3]; ctx.font = "bold 13px system-ui, sans-serif"; ctx.fillText(b[0], x + 18, hy + 30);
